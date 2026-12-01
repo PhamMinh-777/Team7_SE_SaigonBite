@@ -1,4 +1,4 @@
-﻿@using SaigonBite.Models
+@using SaigonBite.Models
 @using SaigonBite.Services
 @{
     var title = ViewData["Title"] as string ?? "SaigonBite";
@@ -51,8 +51,8 @@
                 </a>
                 @if (role == UserRole.Customer)
                 {
-                    <a class="btn btn-sb-primary btn-sm" asp-controller="Customer" asp-action="Checkout" asp-route-lang="@lang">
-                        @L("Checkout", "Thanh toán") (2)
+                    <a class="btn btn-sb-primary btn-sm" asp-controller="Customer" asp-action="Checkout" asp-route-hubId="@ViewBag.SelectedHubId" asp-route-lang="@lang">
+                        @L("Checkout", "Thanh toán")
                     </a>
                 }
             </div>

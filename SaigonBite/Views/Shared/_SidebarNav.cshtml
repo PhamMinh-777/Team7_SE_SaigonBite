@@ -121,6 +121,12 @@
 </nav>
 
 <div class="sb-sidebar-footer">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <form asp-controller="Account" asp-action="Logout" method="post">
+            <button class="sb-nav-link btn" type="submit">@L("Sign out", "Đăng xuất")</button>
+        </form>
+    }
     <a class="sb-nav-link" asp-controller="Account" asp-action="Login" asp-route-lang="@lang">
         <span>@L("Sign in / Switch Account", "Đăng nhập / Đổi tài khoản")</span>
     </a>

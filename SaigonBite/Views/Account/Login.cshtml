@@ -64,22 +64,15 @@
                     <div class="tab-pane fade show active" id="loginPane" role="tabpanel">
                         <form asp-controller="Account" asp-action="Login" method="post">
                             <input type="hidden" name="lang" value="@lang" />
-                            <div class="mb-3">
-                                <label class="form-label small fw-semibold">@L("Demo Workspace", "Chọn vai trò")</label>
-                                <select name="workspace" class="form-select">
-                                    <option value="Customer">Customer (Nguyễn Minh Anh)</option>
-                                    <option value="Admin">System Admin (An Lê)</option>
-                                    <option value="Kitchen">Kitchen Staff (District 1 Hub)</option>
-                                    <option value="Shipper">Shipper (Lê Văn Hùng)</option>
-                                </select>
-                            </div>
+                            <div asp-validation-summary="All" class="text-danger"></div>
+                            <input type="hidden" name="returnUrl" value="@Context.Request.Query["ReturnUrl"]" />
                             <div class="mb-3">
                                 <label class="form-label small fw-semibold">@L("Phone or Email", "Số điện thoại / Email")</label>
-                                <input type="text" class="form-control" value="0903123456" placeholder="0903123456 or you@example.com" />
+                                <input type="text" name="loginName" required autocomplete="username" class="form-control" placeholder="0903123456 or you@example.com" />
                             </div>
                             <div class="mb-4">
                                 <label class="form-label small fw-semibold">@L("Password", "Mật khẩu")</label>
-                                <input type="password" class="form-control" value="SaigonBite@2026" />
+                                <input type="password" name="password" required autocomplete="current-password" class="form-control" />
                             </div>
                             <button type="submit" class="btn btn-sb-primary w-100 py-2">
                                 @L("Sign in to SaigonBite", "Đăng nhập vào SaigonBite") →

@@ -4,9 +4,17 @@
     var lang = (ViewBag.Lang as string) ?? "EN";
     string L(string en, string vi) => UiSampleData.T(en, vi, lang);
     ViewData["Title"] = L("Home", "Trang chủ");
-    var activeHub = Model.Hubs.FirstOrDefault(h => h.Id == Model.SelectedHubId) ?? Model.Hubs.First();
-    var categories = new[] { "All", "Noodles", "Rice", "Bánh mì", "Drinks" };
+    var activeHub = Model.Hubs.FirstOrDefault(h => h.Id == Model.SelectedHubId);
+    var categories = Model.Categories.Prepend("All");
 }
+@if (TempData["OrderPlaced"] is string receipt) { <p role="status" class="alert alert-success">@receipt</p> }
+@if (activeHub is null)
+{
+    <p>This kitchen hub is unavailable.</p>
+    @foreach (var hub in Model.Hubs) { <a asp-action="Menu" asp-route-hubId="@hub.Id">@hub.Name</a> }
+    return;
+}
+
 
 <div class="sb-hero mb-4">
     <div class="row align-items-center g-3">
@@ -120,7 +128,7 @@
                         @if (f.IsAvailable && !activeHub.IsOverloaded)
                         {
                             <span class="sb-badge sb-badge-success">@L("Available", "Còn món")</span>
-                            <a class="btn btn-sb-primary btn-sm" asp-action="Checkout" asp-route-lang="@lang">+ @L("Add to Cart", "Thêm vào giỏ")</a>
+                            <a class="btn btn-sb-primary btn-sm" asp-action="Checkout" asp-route-hubId="@activeHub.Id" asp-route-itemId="@f.Id" asp-route-lang="@lang">+ @L("Add to Cart", "Thêm vào giỏ")</a>
                         }
                         else
                         {

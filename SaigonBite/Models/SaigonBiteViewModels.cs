@@ -54,8 +54,8 @@ public class HubVm
     public bool IsActive { get; set; } = true;
     public bool RainFlag { get; set; }
     public int LoadPercent => Capacity <= 0 ? 0 : (int)Math.Round((double)ActiveOrders * 100 / Capacity);
-    public bool IsQuietKitchen => LoadPercent < 30;
-    public bool IsOverloaded => LoadPercent >= 90;
+    public bool IsQuietKitchen => ActiveOrders * 100m < Capacity * 30m;
+    public bool IsOverloaded => ActiveOrders * 100m >= Capacity * 90m;
 }
 
 public class VoucherVm
@@ -135,6 +135,7 @@ public class DeliveryNoteVm
 
 public class CustomerHomeVm
 {
+    public List<string> Categories { get; set; } = new();
     public List<HubVm> Hubs { get; set; } = new();
     public List<BrandVm> Brands { get; set; } = new();
     public List<FoodVm> Foods { get; set; } = new();

@@ -1,78 +1,53 @@
-@model List<SaigonBite.Models.FoodVm>
-@using SaigonBite.Services
-@{
-    ViewData["Title"] = "Menu Items";
-}
-
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <div>
-        <h1 class="h3 mb-1">Menu Items</h1>
-        <p class="text-muted small mb-0">Manage dishes, prices, availability (BR12), and soft-delete status (BR17).</p>
-    </div>
-    <button class="btn btn-sb-primary btn-sm" data-bs-toggle="modal" data-bs-target="#menuModal">+ Add Menu Item</button>
-</div>
-
-<div class="sb-card p-3 p-md-4">
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead class="table-light small">
-                <tr>
-                    <th>Menu Item</th>
-                    <th>Brand</th>
-                    <th>Category</th>
-                    <th>Price</th>
-                    <th>Availability</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var f in Model)
-                {
-                    <tr>
-                        <td>
-                            <div class="d-flex align-items-center gap-2">
-                                <img src="@f.ImageUrl" alt="@f.Name" class="rounded" style="width: 44px; height: 44px; object-fit: cover;" />
-                                <div>
-                                    <div class="fw-bold">@f.Name</div>
-                                    <div class="small text-muted">@f.Description</div>
-                                </div>
-                            </div>
-                        </td>
-                        <td>@f.BrandName</td>
-                        <td>@f.Category</td>
-                        <td class="fw-semibold" style="color: var(--sb-orange);">@UiSampleData.FormatVnd(f.Price)</td>
-                        <td>
-                            <span class="sb-badge @(f.IsAvailable ? "sb-badge-success" : "sb-badge-muted")">@(f.IsAvailable ? "Available" : "Unavailable")</span>
-                        </td>
-                        <td class="text-end text-nowrap">
-                            <button class="btn btn-sb-outline btn-sm" data-bs-toggle="modal" data-bs-target="#menuModal">Edit</button>
-                            <button class="btn btn-outline-danger btn-sm" onclick="alert('Soft-delete preserves historical order prices (BR17)')">Deactivate</button>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="modal fade" id="menuModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Menu Item</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <div class="mb-3"><label class="form-label small fw-semibold">Dish Name</label><input type="text" class="form-control" /></div>
-                <div class="row g-2 mb-3">
-                    <div class="col-6"><label class="form-label small fw-semibold">Category</label><input type="text" class="form-control" placeholder="Noodles" /></div>
-                    <div class="col-6"><label class="form-label small fw-semibold">Price (VND)</label><input type="number" class="form-control" placeholder="65000" /></div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sb-outline" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-sb-primary" data-bs-dismiss="modal">Save</button>
-            </div>
-        </div>
-    </div>
-</div>
+@using SaigonBite.Models.Entities
+@model List<MenuItem>
+@{ ViewData["Title"] = "Menu Items"; }
+<header class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3">Menu items</h1>
+    <button class="btn btn-sb-primary" data-editor data-title="Create menu item">+ Add menu item</button>
+</header>
+@if (TempData["CatalogError"] is string error) { <p role="alert" class="alert alert-danger">@error</p> }
+<p role="alert" id="availability-error" class="text-danger"></p>
+<div class="sb-card p-3 table-responsive"><table class="table align-middle">
+    <thead><tr><th>Dish</th><th>Brand</th><th>Category</th><th>Price (VND)</th><th>Availability</th><th>Actions</th></tr></thead>
+    <tbody>
+    @foreach (var item in Model)
+    {
+        <tr><th>@item.Name<div class="small fw-normal text-muted">@item.Description</div></th>
+            <td>@item.Brand.Name</td><td>@item.Category.Name</td><td>@item.Price.ToString("N0")</td>
+            <td>@if (item.IsActive)
+            {
+                <form method="post" asp-action="SetAvailability" class="form-check form-switch">
+                    <input type="hidden" name="id" value="@item.MenuItemId" />
+                    <label><input class="form-check-input" type="checkbox" role="switch" data-availability
+                        aria-label="Availability of @item.Name" checked="@item.IsAvailable" /> <span>@(item.IsAvailable ? "Available" : "Sold out")</span></label>
+                </form>
+            } else { <span class="sb-badge sb-badge-muted">Inactive</span> }</td>
+            <td>@if (item.IsActive)
+            {
+                <button class="btn btn-sb-outline btn-sm" data-editor data-title="Edit menu item" data-id="@item.MenuItemId"
+                    data-name="@item.Name" data-description="@item.Description" data-price="@item.Price.ToString("0")"
+                    data-brand="@item.BrandId" data-category="@item.CategoryId">Edit</button>
+                <form method="post" asp-action="DeactivateMenuItem" class="d-inline" data-deactivate>
+                    <input type="hidden" name="id" value="@item.MenuItemId" />
+                    <button class="btn btn-outline-danger btn-sm">Deactivate</button>
+                </form>
+            }</td></tr>
+    }
+    </tbody>
+</table></div>
+<dialog class="sb-editor" aria-labelledby="dish-editor-title"><form asp-action="SaveMenuItem" method="post">
+    <h2 class="h5" id="dish-editor-title"></h2>
+    <input type="hidden" name="id" />
+    <label>Dish name<input class="form-control" name="Name" required maxlength="150" /></label>
+    <label>Description<textarea class="form-control" name="Description" maxlength="500"></textarea></label>
+    <label>Brand<select class="form-select" name="BrandId" required><option value="">Choose brand</option>
+        @foreach (Brand b in ViewBag.Brands) { <option value="@b.BrandId">@b.Name</option> }
+    </select></label>
+    <label>Category<select class="form-select" name="CategoryId" required><option value="">Choose category</option>
+        @foreach (Category c in ViewBag.Categories) { <option value="@c.CategoryId">@c.Name</option> }
+    </select></label>
+    <label>Price (VND)<input class="form-control" name="Price" type="number" required min="1" max="999999999999" step="1" /></label>
+    <footer><button type="button" class="btn btn-sb-outline" data-close>Cancel</button>
+        <button class="btn btn-sb-primary">Save item</button></footer>
+</form></dialog>
+@section Scripts { <script src="~/js/catalog.js" asp-append-version="true"></script> }
