@@ -1,0 +1,57 @@
+@model List<SaigonBite.Models.OrderVm>
+@using SaigonBite.Models
+@using SaigonBite.Services
+@{
+    ViewData["Title"] = "Shipper Assignment";
+    var shippers = (ViewBag.Shippers as List<string>) ?? new();
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Shipper Assignment</h1>
+    <p class="text-muted small mb-0">Connect Ready orders with available delivery partners (Assumption A-01).</p>
+</div>
+
+<div class="sb-card p-3 p-md-4">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light small">
+                <tr>
+                    <th>Order</th>
+                    <th>Pickup Hub</th>
+                    <th>Destination</th>
+                    <th>Status</th>
+                    <th>Delivery Partner</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-bold">@o.Id</div>
+                            <div class="small text-muted">@o.CustomerName</div>
+                        </td>
+                        <td>@o.HubName</td>
+                        <td class="small">@o.Address</td>
+                        <td><span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span></td>
+                        <td style="min-width: 180px;">
+                            <select class="form-select form-select-sm">
+                                <option value="">Select shipper...</option>
+                                @foreach (var s in shippers)
+                                {
+                                    <option selected="@(o.ShipperName == s ? "selected" : null)">@s</option>
+                                }
+                            </select>
+                        </td>
+                        <td class="text-end">
+                            <button class="btn btn-sb-primary btn-sm" onclick="alert('Assigned shipper to ' + '@o.Id')">
+                                @(o.Status == OrderStatus.Ready ? "Assign Shipper" : "Reassign")
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

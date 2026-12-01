@@ -1,0 +1,57 @@
+@model List<SaigonBite.Models.BrandVm>
+@{
+    ViewData["Title"] = "Manage Brands";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Brands</h1>
+        <p class="text-muted small mb-0">Manage virtual food brands and hub assignments (Soft-delete via IsActive).</p>
+    </div>
+    <button class="btn btn-sb-primary btn-sm" data-bs-toggle="modal" data-bs-target="#brandModal">+ Create Brand</button>
+</div>
+
+<div class="row g-3">
+    @foreach (var b in Model)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="sb-card p-3 p-md-4 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="h5 mb-0">@b.Name</h2>
+                    <span class="sb-badge @(b.IsActive ? "sb-badge-success" : "sb-badge-muted")">@(b.IsActive ? "Active" : "Inactive")</span>
+                </div>
+                <p class="small text-muted flex-grow-1">@b.Description</p>
+                <div class="small text-muted mb-3">Operated at @b.HubIds.Count kitchen hubs</div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sb-outline btn-sm" data-bs-toggle="modal" data-bs-target="#brandModal">Edit</button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="alert('Soft-delete sets IsActive = false (preserves order history)')">Deactivate</button>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="brandModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Brand Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Brand Name</label>
+                    <input type="text" class="form-control" placeholder="e.g. Saigon Noodles" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Description</label>
+                    <textarea class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sb-outline" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sb-primary" data-bs-dismiss="modal">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>

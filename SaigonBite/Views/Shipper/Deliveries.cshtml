@@ -1,0 +1,49 @@
+@model List<SaigonBite.Models.OrderVm>
+@using SaigonBite.Models
+@using SaigonBite.Services
+@{
+    ViewData["Title"] = "Assigned Deliveries";
+}
+
+<div class="mb-4">
+    <h1 class="h3 mb-1">Assigned Deliveries</h1>
+    <p class="text-muted small mb-0">Pick up Ready orders, confirm COD cash collected before Delivered (BR14), or report Failed delivery (BR15).</p>
+</div>
+
+<div class="row g-3">
+    @foreach (var o in Model)
+    {
+        <div class="col-12 col-lg-6">
+            <div class="sb-card p-3 p-md-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="h5 fw-bold mb-0">@o.Id</span>
+                    <span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span>
+                </div>
+                <div class="small mb-2">
+                    <strong>Pickup:</strong> @o.HubName<br />
+                    <strong>Drop-off:</strong> @o.Address (@o.DistanceKm km)<br />
+                    <strong>Customer:</strong> @o.CustomerName (@o.EmailOrPhone)<br />
+                    <strong>Payment:</strong> @o.PaymentMethod — <span class="fw-bold">@UiSampleData.FormatVnd(o.Pricing.RoundedTotal)</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top">
+                    @if (o.Status == OrderStatus.Ready)
+                    {
+                        <button class="btn btn-sb-primary btn-sm" onclick="alert('Transition: Ready → Out for Delivery (BR15)')">Start Delivery</button>
+                    }
+                    else if (o.Status == OrderStatus.OutForDelivery)
+                    {
+                        @if (o.PaymentMethod == "COD")
+                        {
+                            <div class="form-check me-2 align-self-center">
+                                <input class="form-check-input" type="checkbox" id="cod_@o.Id" />
+                                <label class="form-check-label small fw-semibold" for="cod_@o.Id">Cash collected (BR14)</label>
+                            </div>
+                        }
+                        <button class="btn btn-success btn-sm" onclick="alert('Transition: Out for Delivery → Delivered (BR15)')">Confirm Delivered</button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="alert('Transition: Out for Delivery → Failed (Customer unreachable)')">Report Failed</button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

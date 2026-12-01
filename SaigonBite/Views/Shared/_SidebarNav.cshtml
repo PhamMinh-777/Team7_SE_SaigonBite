@@ -1,0 +1,127 @@
+@using SaigonBite.Models
+@using SaigonBite.Services
+@{
+    var role = (ViewBag.Role as UserRole?) ?? UserRole.Customer;
+    var activePage = (ViewBag.ActivePage as string) ?? "";
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    string L(string en, string vi) => UiSampleData.T(en, vi, lang);
+}
+
+<a class="sb-logo text-decoration-none" asp-controller="Customer" asp-action="Home" asp-route-lang="@lang">
+    <span class="sb-logo-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M18 3c-3 3-4 6-4 9h5M19 3v18" />
+        </svg>
+    </span>
+    Saigon<span>Bite</span>
+</a>
+
+<div class="sb-workspace-box">
+    <small>@L("WORKSPACE", "KHÔNG GIAN")</small>
+    <select class="sb-workspace-select" aria-label="Switch Workspace" onchange="if(this.value) window.location.href=this.value;">
+        <option value="@Url.Action("Home", "Customer", new { lang })" selected="@(role == UserRole.Customer ? "selected" : null)">@L("Customer", "Khách hàng")</option>
+        <option value="@Url.Action("Dashboard", "Admin", new { lang })" selected="@(role == UserRole.Admin ? "selected" : null)">@L("System Admin", "Quản trị viên")</option>
+        <option value="@Url.Action("Dashboard", "Kitchen", new { lang })" selected="@(role == UserRole.Kitchen ? "selected" : null)">@L("Kitchen Staff", "Nhân viên bếp")</option>
+        <option value="@Url.Action("Deliveries", "Shipper", new { lang })" selected="@(role == UserRole.Shipper ? "selected" : null)">@L("Shipper", "Tài xế giao hàng")</option>
+    </select>
+</div>
+
+<nav class="flex-grow-1">
+    @if (role == UserRole.Customer)
+    {
+        <div class="sb-nav-label">@L("DISCOVER", "KHÁM PHÁ")</div>
+        <a class="sb-nav-link @(activePage == "Home" ? "active" : "")" asp-controller="Customer" asp-action="Home" asp-route-lang="@lang">
+            <span>@L("Home", "Trang chủ")</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Menu" ? "active" : "")" asp-controller="Customer" asp-action="Menu" asp-route-lang="@lang">
+            <span>@L("Browse Menu", "Thực đơn")</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Checkout" ? "active" : "")" asp-controller="Customer" asp-action="Checkout" asp-route-lang="@lang">
+            <span>@L("Cart & Checkout", "Giỏ hàng & Thanh toán")</span>
+            <span class="sb-nav-count">2</span>
+        </a>
+
+        <div class="sb-nav-label">@L("YOUR ACCOUNT", "TÀI KHOẢN")</div>
+        <a class="sb-nav-link @(activePage == "Orders" ? "active" : "")" asp-controller="Customer" asp-action="Orders" asp-route-lang="@lang">
+            <span>@L("My Orders", "Đơn hàng của tôi")</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Tracking" ? "active" : "")" asp-controller="Customer" asp-action="Tracking" asp-route-lang="@lang">
+            <span>@L("Order Tracking", "Theo dõi đơn")</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Profile" ? "active" : "")" asp-controller="Customer" asp-action="Profile" asp-route-lang="@lang">
+            <span>@L("Profile", "Hồ sơ")</span>
+        </a>
+    }
+    else if (role == UserRole.Admin)
+    {
+        <div class="sb-nav-label">OVERVIEW</div>
+        <a class="sb-nav-link @(activePage == "Dashboard" ? "active" : "")" asp-controller="Admin" asp-action="Dashboard" asp-route-lang="@lang">
+            <span>Dashboard</span>
+        </a>
+
+        <div class="sb-nav-label">MANAGEMENT</div>
+        <a class="sb-nav-link @(activePage == "Brands" ? "active" : "")" asp-controller="Admin" asp-action="Brands" asp-route-lang="@lang">
+            <span>Brands</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "MenuItems" ? "active" : "")" asp-controller="Admin" asp-action="MenuItems" asp-route-lang="@lang">
+            <span>Menu Items</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Hubs" ? "active" : "")" asp-controller="Admin" asp-action="Hubs" asp-route-lang="@lang">
+            <span>Kitchen Hubs</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Vouchers" ? "active" : "")" asp-controller="Admin" asp-action="Vouchers" asp-route-lang="@lang">
+            <span>Vouchers</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Shippers" ? "active" : "")" asp-controller="Admin" asp-action="Shippers" asp-route-lang="@lang">
+            <span>Shipper Assignment</span>
+            <span class="sb-nav-count">1</span>
+        </a>
+
+        <div class="sb-nav-label">ANALYTICS</div>
+        <a class="sb-nav-link @(activePage == "RevenueReport" ? "active" : "")" asp-controller="Admin" asp-action="RevenueReport" asp-route-lang="@lang">
+            <span>Revenue Report (R1)</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "HubUtilization" ? "active" : "")" asp-controller="Admin" asp-action="HubUtilization" asp-route-lang="@lang">
+            <span>Hub Utilization (R2)</span>
+        </a>
+    }
+    else if (role == UserRole.Kitchen)
+    {
+        <div class="sb-nav-label">KITCHEN HUB</div>
+        <a class="sb-nav-link @(activePage == "KitchenDashboard" ? "active" : "")" asp-controller="Kitchen" asp-action="Dashboard" asp-route-lang="@lang">
+            <span>Kitchen Dashboard</span>
+        </a>
+
+        <div class="sb-nav-label">ORDER QUEUE</div>
+        <a class="sb-nav-link @(activePage == "Pending" ? "active" : "")" asp-controller="Kitchen" asp-action="Queue" asp-route-status="Placed" asp-route-lang="@lang">
+            <span>Pending (Placed)</span>
+            <span class="sb-nav-count">1</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Preparing" ? "active" : "")" asp-controller="Kitchen" asp-action="Queue" asp-route-status="Preparing" asp-route-lang="@lang">
+            <span>Preparing</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Ready" ? "active" : "")" asp-controller="Kitchen" asp-action="Queue" asp-route-status="Ready" asp-route-lang="@lang">
+            <span>Ready</span>
+        </a>
+    }
+    else if (role == UserRole.Shipper)
+    {
+        <div class="sb-nav-label">DELIVERIES</div>
+        <a class="sb-nav-link @(activePage == "Deliveries" ? "active" : "")" asp-controller="Shipper" asp-action="Deliveries" asp-route-lang="@lang">
+            <span>Assigned Deliveries</span>
+            <span class="sb-nav-count">2</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "Notes" ? "active" : "")" asp-controller="Shipper" asp-action="Notes" asp-route-lang="@lang">
+            <span>Delivery Notes</span>
+        </a>
+        <a class="sb-nav-link @(activePage == "History" ? "active" : "")" asp-controller="Shipper" asp-action="History" asp-route-lang="@lang">
+            <span>Delivery History</span>
+        </a>
+    }
+</nav>
+
+<div class="sb-sidebar-footer">
+    <a class="sb-nav-link" asp-controller="Account" asp-action="Login" asp-route-lang="@lang">
+        <span>@L("Sign in / Switch Account", "Đăng nhập / Đổi tài khoản")</span>
+    </a>
+</div>

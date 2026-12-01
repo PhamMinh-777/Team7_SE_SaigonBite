@@ -1,0 +1,144 @@
+@model SaigonBite.Models.AdminDashboardVm
+@using SaigonBite.Services
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    var lang = (ViewBag.Lang as string) ?? "EN";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Dashboard</h1>
+        <p class="text-muted small mb-0">Real-time SaigonBite cloud kitchen operations &amp; Tier 4 interactive analytics.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-sb-outline btn-sm" asp-action="RevenueReport" asp-route-lang="@lang">Revenue Report (R1)</a>
+        <a class="btn btn-sb-primary btn-sm" asp-action="HubUtilization" asp-route-lang="@lang">Hub Utilization (R2)</a>
+    </div>
+</div>
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="sb-kpi-card">
+            <div class="sb-kpi-label">Total Revenue</div>
+            <div class="sb-kpi-value">@UiSampleData.FormatVnd(Model.TotalRevenue)</div>
+            <div class="small text-success mt-1">Excludes Cancelled &amp; Failed</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="sb-kpi-card">
+            <div class="sb-kpi-label">Total Orders</div>
+            <div class="sb-kpi-value">@Model.TotalOrders</div>
+            <div class="small text-muted mt-1">Across all virtual brands</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="sb-kpi-card">
+            <div class="sb-kpi-label">Active Deliveries</div>
+            <div class="sb-kpi-value">@Model.ActiveDeliveries</div>
+            <div class="small text-muted mt-1">Out for delivery right now</div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="sb-kpi-card">
+            <div class="sb-kpi-label">Active Kitchen Hubs</div>
+            <div class="sb-kpi-value">@Model.ActiveHubs / @Model.TotalHubs</div>
+            <div class="small text-muted mt-1">Ho Chi Minh City network</div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart + Hub Utilization -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="sb-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h5 mb-0">Revenue Overview</h2>
+                    <span class="small text-muted">Daily valid order revenue (VND)</span>
+                </div>
+                <span class="sb-badge sb-badge-orange">Live</span>
+            </div>
+            <canvas id="adminRevenueChart" height="140"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="sb-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">Kitchen Hub Utilization</h2>
+                <a class="small text-decoration-none fw-semibold" style="color: var(--sb-orange);" asp-action="Hubs" asp-route-lang="@lang">Manage Hubs →</a>
+            </div>
+            @foreach (var h in Model.Hubs)
+            {
+                var barColor = h.IsOverloaded ? "bg-danger" : h.IsQuietKitchen ? "bg-success" : "bg-warning";
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="fw-semibold">@h.Name</span>
+                        <span>@h.LoadPercent% (@h.ActiveOrders/@h.Capacity)</span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div class="progress-bar @barColor" style="width: @h.LoadPercent%"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="sb-card p-3 p-md-4">
+    <h2 class="h5 mb-3">Recent Orders</h2>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light small">
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Kitchen Hub</th>
+                    <th>Payment</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.RecentOrders)
+                {
+                    <tr>
+                        <td class="fw-bold">@o.Id</td>
+                        <td>@o.CustomerName <span class="small text-muted">(@o.CustomerType)</span></td>
+                        <td>@o.HubName</td>
+                        <td class="small">@o.PaymentMethod</td>
+                        <td class="fw-semibold">@UiSampleData.FormatVnd(o.Pricing.RoundedTotal)</td>
+                        <td><span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span></td>
+                        <td class="small text-muted">@o.PlacedTime</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const ctx = document.getElementById('adminRevenueChart');
+if (ctx && window.Chart) {
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            datasets: [{
+                label: 'Revenue (VND)',
+                data: [980000, 1240000, 1150000, 1520000, 1480000, 1320000, 1160000],
+                borderColor: '#f97316',
+                backgroundColor: 'rgba(249, 115, 22, 0.12)',
+                fill: true,
+                tension: 0.35
+            }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+}
+</script>
+}

@@ -1,0 +1,135 @@
+@model SaigonBite.Models.CustomerHomeVm
+@using SaigonBite.Services
+@{
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    string L(string en, string vi) => UiSampleData.T(en, vi, lang);
+    ViewData["Title"] = L("Home", "Trang chủ");
+    var activeHub = Model.Hubs.FirstOrDefault(h => h.Id == Model.SelectedHubId) ?? Model.Hubs.First();
+    var categories = new[] { "All", "Noodles", "Rice", "Bánh mì", "Drinks" };
+}
+
+<div class="sb-hero mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+            <span class="sb-badge sb-badge-orange mb-2">@L("Cloud Kitchen Network · Ho Chi Minh City", "Hệ thống Bếp Mây · TP. Hồ Chí Minh")</span>
+            <h1 class="h2 text-white fw-bold mb-2">@L("Good food. Great mood.", "Món ngon chuẩn vị. Giao nhanh tận nơi.")</h1>
+            <p class="text-white-50 mb-3">
+                @L("Order from multiple virtual brands cooked fresh at your nearest SaigonBite kitchen hub.", "Đặt món từ nhiều thương hiệu ảo được chế biến tươi tại bếp gần bạn nhất.")
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sb-primary" asp-action="Menu" asp-route-hubId="@Model.SelectedHubId" asp-route-lang="@lang">
+                    @L("Browse Full Menu", "Xem toàn bộ thực đơn") →
+                </a>
+                <a class="btn btn-outline-light btn-sm px-3 d-flex align-items-center" asp-action="Tracking" asp-route-lang="@lang">
+                    @L("Track Order #SB-10842", "Theo dõi đơn #SB-10842")
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-white text-dark rounded-3 p-3">
+                <label class="form-label small fw-bold text-muted mb-1">@L("SELECT KITCHEN HUB (BR2 / BR8)", "CHỌN BẾP KHU VỰC (BR2 / BR8)")</label>
+                <form method="get" asp-action="Home" class="d-flex flex-column gap-2">
+                    <input type="hidden" name="lang" value="@lang" />
+                    <select name="hubId" class="form-select form-select-sm" onchange="this.form.submit()">
+                        @foreach (var h in Model.Hubs)
+                        {
+                            <option value="@h.Id" selected="@(h.Id == Model.SelectedHubId ? "selected" : null)">
+                                @h.Name (@h.LoadPercent% load)
+                            </option>
+                        }
+                    </select>
+                </form>
+                <div class="d-flex flex-wrap gap-1 mt-2">
+                    @if (activeHub.IsOverloaded)
+                    {
+                        <span class="sb-badge sb-badge-danger">@L("Overloaded ≥90% (BR8)", "Quá tải ≥90% (BR8)")</span>
+                    }
+                    else if (activeHub.IsQuietKitchen)
+                    {
+                        <span class="sb-badge sb-badge-success">@L("Quiet Kitchen -10% (BR7)", "Bếp vắng giảm 10% (BR7)")</span>
+                    }
+                    else
+                    {
+                        <span class="sb-badge sb-badge-info">@L("Normal Load", "Tải bình thường") (@activeHub.LoadPercent%)</span>
+                    }
+                    @if (activeHub.RainFlag)
+                    {
+                        <span class="sb-badge sb-badge-warning">@L("Heavy Rain +10k (BR5)", "Mưa lớn +10k (BR5)")</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Virtual Brands at selected Hub -->
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">@L("Brands at", "Thương hiệu tại") @activeHub.Name</h2>
+    <span class="small text-muted">@Model.Brands.Count @L("active brands", "thương hiệu hoạt động")</span>
+</div>
+<div class="row g-3 mb-4">
+    @foreach (var b in Model.Brands)
+    {
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="sb-card p-3 h-100">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="fw-bold">@b.Name</span>
+                    <span class="sb-badge sb-badge-success">Active</span>
+                </div>
+                <p class="small text-muted mb-0">@b.Description</p>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- Filter & Featured Menu -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex flex-wrap gap-1">
+        @foreach (var cat in categories)
+        {
+            var isAct = Model.SelectedCategory.Equals(cat, StringComparison.OrdinalIgnoreCase);
+            <a class="btn btn-sm @(isAct ? "btn-sb-primary" : "btn-sb-outline")"
+               asp-action="Home" asp-route-hubId="@Model.SelectedHubId" asp-route-category="@cat" asp-route-lang="@lang">@cat</a>
+        }
+    </div>
+    <form method="get" asp-action="Home" class="d-flex gap-2" style="max-width: 280px; width: 100%;">
+        <input type="hidden" name="hubId" value="@Model.SelectedHubId" />
+        <input type="hidden" name="category" value="@Model.SelectedCategory" />
+        <input type="hidden" name="lang" value="@lang" />
+        <input type="search" name="q" value="@Model.SearchQuery" class="form-control form-control-sm" placeholder="@L("Search dishes...", "Tìm món ăn...")" />
+        <button class="btn btn-sb-outline btn-sm" type="submit">@L("Go", "Tìm")</button>
+    </form>
+</div>
+
+<div class="row g-3">
+    @foreach (var f in Model.Foods)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="sb-food-card">
+                <img src="@f.ImageUrl" alt="@f.Name" class="sb-food-img" />
+                <div class="p-3 d-flex flex-column flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div>
+                            <div class="fw-bold">@f.Name</div>
+                            <div class="small text-muted">@f.BrandName · @f.Category</div>
+                        </div>
+                        <span class="fw-bold" style="color: var(--sb-orange);">@UiSampleData.FormatVnd(f.Price)</span>
+                    </div>
+                    <p class="small text-muted mb-3 flex-grow-1">@f.Description</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        @if (f.IsAvailable && !activeHub.IsOverloaded)
+                        {
+                            <span class="sb-badge sb-badge-success">@L("Available", "Còn món")</span>
+                            <a class="btn btn-sb-primary btn-sm" asp-action="Checkout" asp-route-lang="@lang">+ @L("Add to Cart", "Thêm vào giỏ")</a>
+                        }
+                        else
+                        {
+                            <span class="sb-badge sb-badge-muted">@(activeHub.IsOverloaded ? L("Hub Full (BR8)", "Bếp quá tải") : L("Unavailable", "Hết món"))</span>
+                            <button class="btn btn-sb-outline btn-sm" disabled>@L("Cannot Order", "Không thể đặt")</button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

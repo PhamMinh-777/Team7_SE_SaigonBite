@@ -1,0 +1,75 @@
+﻿@using SaigonBite.Models
+@using SaigonBite.Services
+@{
+    var title = ViewData["Title"] as string ?? "SaigonBite";
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    var role = (ViewBag.Role as UserRole?) ?? UserRole.Customer;
+    var otherLang = lang == "VI" ? "EN" : "VI";
+    string L(string en, string vi) => UiSampleData.T(en, vi, lang);
+}
+<!DOCTYPE html>
+<html lang="@(lang == "VI" ? "vi" : "en")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@title - SaigonBite</title>
+    <link rel="icon" type="image/png" href="~/favicon.png" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/saigonbite.css" asp-append-version="true" />
+</head>
+<body>
+<div class="sb-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sb-sidebar sb-sidebar-desktop d-none d-lg-flex">
+        <partial name="_SidebarNav" />
+    </aside>
+
+    <!-- Mobile Offcanvas Sidebar (for 360px & 768px per NFR3) -->
+    <div class="offcanvas offcanvas-start sb-sidebar border-0 d-lg-none" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+        <div class="d-flex justify-content-end mb-2">
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <partial name="_SidebarNav" />
+    </div>
+
+    <div class="sb-main-wrap">
+        <header class="sb-topbar d-flex align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <button class="btn btn-sb-outline btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Open menu">
+                    ☰
+                </button>
+                <div>
+                    <span class="text-muted small d-none d-sm-inline">@L("Workspace", "Không gian") / </span>
+                    <strong class="small">@title</strong>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <span class="sb-badge sb-badge-muted d-none d-md-inline-flex">Ho Chi Minh City</span>
+                <a class="btn btn-sb-outline btn-sm" href="?lang=@otherLang" title="Switch language">
+                    @(lang == "VI" ? "VI → EN" : "EN → VI")
+                </a>
+                @if (role == UserRole.Customer)
+                {
+                    <a class="btn btn-sb-primary btn-sm" asp-controller="Customer" asp-action="Checkout" asp-route-lang="@lang">
+                        @L("Checkout", "Thanh toán") (2)
+                    </a>
+                }
+            </div>
+        </header>
+
+        <main class="container-fluid p-3 p-md-4 flex-grow-1">
+            @RenderBody()
+        </main>
+
+        <footer class="border-top bg-white px-4 py-3 text-muted small d-flex flex-wrap justify-content-between gap-2">
+            <span>SaigonBite Cloud Kitchen System &middot; ASP.NET Core MVC + Bootstrap 5</span>
+            <span>Tier 4 Frontend UI</span>
+        </footer>
+    </div>
+</div>
+
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

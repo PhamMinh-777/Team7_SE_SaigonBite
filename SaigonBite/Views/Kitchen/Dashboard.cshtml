@@ -1,0 +1,66 @@
+@model List<SaigonBite.Models.OrderVm>
+@using SaigonBite.Models
+@using SaigonBite.Services
+@{
+    ViewData["Title"] = "Kitchen Dashboard";
+    var hub = ViewBag.Hub as HubVm ?? new HubVm { Name = "District 1 Hub", Capacity = 40, ActiveOrders = 27 };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Kitchen Dashboard · @hub.Name</h1>
+        <p class="text-muted small mb-0">Confirm, prepare, mark Ready, or reject Placed orders with a reason (BR15, BR16).</p>
+    </div>
+    <span class="sb-badge sb-badge-info">Hub Load: @hub.LoadPercent% (@hub.ActiveOrders / @hub.Capacity)</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="sb-kpi-card"><div class="sb-kpi-label">Pending (Placed)</div><div class="sb-kpi-value">@Model.Count(o => o.Status == OrderStatus.Placed)</div></div></div>
+    <div class="col-md-4"><div class="sb-kpi-card"><div class="sb-kpi-label">Confirmed / Preparing</div><div class="sb-kpi-value">@Model.Count(o => o.Status == OrderStatus.Confirmed || o.Status == OrderStatus.Preparing)</div></div></div>
+    <div class="col-md-4"><div class="sb-kpi-card"><div class="sb-kpi-label">Ready for Pickup</div><div class="sb-kpi-value">@Model.Count(o => o.Status == OrderStatus.Ready)</div></div></div>
+</div>
+
+<div class="sb-card p-3 p-md-4">
+    <h2 class="h5 mb-3">Active Kitchen Orders</h2>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light small">
+                <tr>
+                    <th>Order</th>
+                    <th>Items</th>
+                    <th>Status</th>
+                    <th class="text-end">Kitchen Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.Where(x => x.Status is OrderStatus.Placed or OrderStatus.Confirmed or OrderStatus.Preparing or OrderStatus.Ready))
+                {
+                    <tr>
+                        <td><div class="fw-bold">@o.Id</div><div class="small text-muted">@o.PlacedTime</div></td>
+                        <td class="small">@string.Join(", ", o.Items.Select(i => $"{i.Quantity}× {i.Name}"))</td>
+                        <td><span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span></td>
+                        <td class="text-end text-nowrap">
+                            @if (o.Status == OrderStatus.Placed)
+                            {
+                                <button class="btn btn-sb-primary btn-sm" onclick="alert('Transition: Placed → Confirmed (BR15)')">Confirm</button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="prompt('Reason for rejection (BR16):')">Reject</button>
+                            }
+                            else if (o.Status == OrderStatus.Confirmed)
+                            {
+                                <button class="btn btn-sb-primary btn-sm" onclick="alert('Transition: Confirmed → Preparing (BR15)')">Start Preparing</button>
+                            }
+                            else if (o.Status == OrderStatus.Preparing)
+                            {
+                                <button class="btn btn-success btn-sm" onclick="alert('Transition: Preparing → Ready (BR15)')">Mark Ready</button>
+                            }
+                            else
+                            {
+                                <span class="small text-muted">Awaiting Shipper</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

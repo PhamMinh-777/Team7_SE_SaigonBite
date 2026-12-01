@@ -1,0 +1,149 @@
+@model SaigonBite.Models.CheckoutVm
+@using SaigonBite.Services
+@{
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    string L(string en, string vi) => UiSampleData.T(en, vi, lang);
+    ViewData["Title"] = L("Cart & Checkout", "Giỏ hàng & Thanh toán");
+    var paymentOptions = Model.CustomerType == "Tourist"
+        ? new[] { "Apple Pay", "PayPal", "COD" }
+        : new[] { "MoMo", "VNPay", "COD" };
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <!-- Cart Items -->
+        <div class="sb-card p-3 p-md-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h5 mb-0">@L("Order Items", "Món đã chọn") (@Model.CartItems.Count)</h2>
+                <span class="sb-badge sb-badge-info">@Model.SelectedHub.Name (@Model.SelectedHub.LoadPercent% load)</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>@L("Dish", "Món ăn")</th>
+                            <th class="text-center">@L("Qty", "SL")</th>
+                            <th class="text-end">@L("Unit Price", "Đơn giá")</th>
+                            <th class="text-end">@L("Line Total", "Thành tiền")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.CartItems)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img src="@item.ImageUrl" alt="@item.Name" class="rounded" style="width: 44px; height: 44px; object-fit: cover;" />
+                                        <span class="fw-semibold">@item.Name</span>
+                                    </div>
+                                </td>
+                                <td class="text-center">@item.Quantity</td>
+                                <td class="text-end text-muted">@UiSampleData.FormatVnd(item.UnitPrice)</td>
+                                <td class="text-end fw-semibold">@UiSampleData.FormatVnd(item.LineTotal)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Delivery & Customer Type -->
+        <div class="sb-card p-3 p-md-4">
+            <h2 class="h5 mb-3">@L("Delivery & Payment Options (BR2, BR13, BR14)", "Giao hàng & Thanh toán (BR2, BR13, BR14)")</h2>
+            <form method="get" asp-action="Checkout" class="row g-3">
+                <input type="hidden" name="lang" value="@lang" />
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">@L("Customer Type", "Loại khách hàng")</label>
+                    <select name="customerType" class="form-select" onchange="this.form.submit()">
+                        <option value="Local" selected="@(Model.CustomerType == "Local" ? "selected" : null)">Local Customer (MoMo / VNPay / COD)</option>
+                        <option value="Tourist" selected="@(Model.CustomerType == "Tourist" ? "selected" : null)">Foreign Tourist (Apple Pay / PayPal / COD)</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold">@L("Voucher Code (BR9)", "Mã giảm giá (BR9)")</label>
+                    <div class="input-group">
+                        <input type="text" name="voucher" value="@Model.VoucherCode" class="form-control" placeholder="SAIGON20 or HELLO10" />
+                        <button class="btn btn-sb-outline" type="submit">@L("Apply", "Áp dụng")</button>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label small fw-semibold">@L("Delivery Address / Hotel & Room", "Địa chỉ giao / Tên khách sạn & phòng")</label>
+                    <input type="text" class="form-control" value="@Model.DeliveryAddress" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">@L("Distance (≤ 8.0 km)", "Khoảng cách (≤ 8.0 km)")</label>
+                    <input type="text" class="form-control" value="@Model.DistanceKm km" readonly />
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 9-Step Price Breakdown & Payment Selector -->
+    <div class="col-lg-5">
+        <div class="sb-card p-3 p-md-4">
+            <h2 class="h5 mb-3">@L("Price Breakdown (BR10–BR11)", "Chi tiết thanh toán (BR10–BR11)")</h2>
+            <div class="d-flex justify-content-between py-1 small">
+                <span class="text-muted">1. @L("Item Subtotal (S)", "Tạm tính món (S)")</span>
+                <span class="fw-semibold">@UiSampleData.FormatVnd(Model.Pricing.SubtotalS)</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 small">
+                <span class="text-muted">2. @L("Quiet Kitchen Discount (Q)", "Giảm giá bếp vắng (Q)")</span>
+                <span class="text-success">-@UiSampleData.FormatVnd(Model.Pricing.QuietDiscountQ)</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 small">
+                <span class="text-muted">3. @L("Voucher Discount (V)", "Mã giảm giá (V)")</span>
+                <span class="text-success">-@UiSampleData.FormatVnd(Model.Pricing.VoucherDiscountV)</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 small border-top mt-1 pt-2">
+                <span class="text-muted">4. @L("Food Total (F = S - Q - V)", "Tiền món (F)")</span>
+                <span class="fw-semibold">@UiSampleData.FormatVnd(Model.Pricing.FoodTotalF)</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 small">
+                <span class="text-muted">5. @L("Delivery Fee (D)", "Phí giao hàng (D)")</span>
+                <span>@UiSampleData.FormatVnd(Model.Pricing.DeliveryFeeD)</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 small">
+                <span class="text-muted">6. @L("Rush-Hour Surcharge (R)", "Phụ phí giờ cao điểm (R)")</span>
+                <span>@UiSampleData.FormatVnd(Model.Pricing.RushHourR)</span>
+            </div>
+            <div class="d-flex justify-content-between py-1 small">
+                <span class="text-muted">7. @L("Heavy-Rain Surcharge (R2)", "Phụ phí mưa lớn (R2)")</span>
+                <span>@UiSampleData.FormatVnd(Model.Pricing.RainSurchargeR2)</span>
+            </div>
+
+            <hr />
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="fw-bold">@L("Rounded Total (BR11)", "Tổng thanh toán (BR11)")</span>
+                <span class="h4 fw-bold mb-0" style="color: var(--sb-orange);">@UiSampleData.FormatVnd(Model.Pricing.RoundedTotal)</span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-bold">@L("Payment Method (IPaymentStrategy)", "Phương thức thanh toán")</label>
+                <div class="d-grid gap-2">
+                    @foreach (var method in paymentOptions)
+                    {
+                        var disabled = method == "COD" && !Model.Pricing.CodAllowed;
+                        <label class="border rounded-3 p-2 d-flex align-items-center justify-content-between @(Model.SelectedPayment == method ? "border-warning bg-light" : "")">
+                            <span class="d-flex align-items-center gap-2">
+                                <input type="radio" name="paymentMethod" value="@method" checked="@(Model.SelectedPayment == method ? "checked" : null)" disabled="@(disabled ? "disabled" : null)" />
+                                <span class="fw-semibold small">@method</span>
+                            </span>
+                            @if (method == "VNPay" || method == "PayPal")
+                            {
+                                <span class="sb-badge sb-badge-info">Sandbox API (Tier 4)</span>
+                            }
+                            else if (method == "COD")
+                            {
+                                <span class="sb-badge @(disabled ? "sb-badge-danger" : "sb-badge-muted")">@(disabled ? "Max 1,000,000 ₫ (BR14)" : "≤ 1,000,000 ₫")</span>
+                            }
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <a class="btn btn-sb-primary w-100 py-2" asp-action="Tracking" asp-route-id="#SB-10842" asp-route-lang="@lang">
+                @L("Place Order & Proceed to Payment", "Đặt hàng & Thanh toán") →
+            </a>
+        </div>
+    </div>
+</div>

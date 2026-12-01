@@ -1,0 +1,44 @@
+@model List<SaigonBite.Models.OrderVm>
+@using SaigonBite.Models
+@using SaigonBite.Services
+@{
+    var status = (ViewBag.FilterStatus as string) ?? "Placed";
+    ViewData["Title"] = $"Kitchen Queue - {status}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">Order Queue: @status</h1>
+    <a class="btn btn-sb-outline btn-sm" asp-action="Dashboard">← Back to Kitchen Dashboard</a>
+</div>
+
+<div class="row g-3">
+    @foreach (var o in Model)
+    {
+        <div class="col-12 col-md-6">
+            <div class="sb-card p-3 p-md-4">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="h5 fw-bold mb-0">@o.Id</span>
+                    <span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span>
+                </div>
+                <div class="small text-muted mb-2">@o.CustomerName · @o.PlacedTime</div>
+                <ul class="small mb-3">
+                    @foreach (var item in o.Items)
+                    {
+                        <li>@item.Quantity× @item.Name</li>
+                    }
+                </ul>
+                <div class="d-flex gap-2">
+                    @if (o.Status == OrderStatus.Placed)
+                    {
+                        <button class="btn btn-sb-primary btn-sm">Confirm Order</button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="prompt('Reason for rejection (BR16):')">Reject</button>
+                    }
+                    else if (o.Status == OrderStatus.Preparing || o.Status == OrderStatus.Confirmed)
+                    {
+                        <button class="btn btn-success btn-sm">Mark Ready</button>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

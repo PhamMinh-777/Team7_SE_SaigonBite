@@ -1,0 +1,57 @@
+@model List<SaigonBite.Models.OrderVm>
+@using SaigonBite.Models
+@using SaigonBite.Services
+@{
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    string L(string en, string vi) => UiSampleData.T(en, vi, lang);
+    ViewData["Title"] = L("My Orders", "Đơn hàng của tôi");
+}
+
+<div class="sb-card p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 mb-0">@L("Order History", "Lịch sử đơn hàng")</h2>
+        <a class="btn btn-sb-primary btn-sm" asp-action="Menu" asp-route-lang="@lang">+ @L("New Order", "Đặt đơn mới")</a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light small">
+                <tr>
+                    <th>Order ID</th>
+                    <th>@L("Kitchen Hub", "Bếp")</th>
+                    <th>@L("Items", "Món")</th>
+                    <th>@L("Payment", "Thanh toán")</th>
+                    <th>@L("Total", "Tổng tiền")</th>
+                    <th>@L("Status", "Trạng thái")</th>
+                    <th class="text-end">@L("Actions", "Thao tác")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model)
+                {
+                    var canEdit = o.Status == OrderStatus.Placed;
+                    var canCancel = o.Status == OrderStatus.Placed || o.Status == OrderStatus.Confirmed;
+                    <tr>
+                        <td class="fw-bold">@o.Id</td>
+                        <td>@o.HubName</td>
+                        <td class="small">@string.Join(", ", o.Items.Select(i => $"{i.Quantity}× {i.Name}"))</td>
+                        <td class="small">@o.PaymentMethod</td>
+                        <td class="fw-semibold">@UiSampleData.FormatVnd(o.Pricing.RoundedTotal)</td>
+                        <td><span class="@UiSampleData.StatusBadgeClass(o.Status)">@UiSampleData.StatusLabel(o.Status, lang)</span></td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sb-outline btn-sm" asp-action="Tracking" asp-route-id="@o.Id" asp-route-lang="@lang">@L("Track", "Theo dõi")</a>
+                            @if (canEdit)
+                            {
+                                <button class="btn btn-sb-outline btn-sm" type="button" onclick="alert('Edit items allowed only while Placed (BR17)')">@L("Edit", "Sửa")</button>
+                            }
+                            @if (canCancel)
+                            {
+                                <button class="btn btn-outline-danger btn-sm" type="button" onclick="alert('Cancel allowed in Placed/Confirmed (BR16)')">@L("Cancel", "Hủy")</button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

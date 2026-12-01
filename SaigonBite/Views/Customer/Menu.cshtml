@@ -1,0 +1,88 @@
+@model SaigonBite.Models.CustomerHomeVm
+@using SaigonBite.Services
+@{
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    string L(string en, string vi) => UiSampleData.T(en, vi, lang);
+    ViewData["Title"] = L("Browse Menu", "Thực đơn");
+    var activeHub = Model.Hubs.FirstOrDefault(h => h.Id == Model.SelectedHubId) ?? Model.Hubs.First();
+    var categories = new[] { "All", "Noodles", "Rice", "Bánh mì", "Drinks" };
+}
+
+<div class="sb-card p-3 mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">@L("Kitchen Hub", "Bếp khu vực")</label>
+            <form method="get" asp-action="Menu">
+                <input type="hidden" name="lang" value="@lang" />
+                <select name="hubId" class="form-select" onchange="this.form.submit()">
+                    @foreach (var h in Model.Hubs)
+                    {
+                        <option value="@h.Id" selected="@(h.Id == Model.SelectedHubId ? "selected" : null)">
+                            @h.Name (@h.LoadPercent%)
+                        </option>
+                    }
+                </select>
+            </form>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">@L("Category", "Danh mục")</label>
+            <div class="d-flex flex-wrap gap-1">
+                @foreach (var cat in categories)
+                {
+                    var isAct = Model.SelectedCategory.Equals(cat, StringComparison.OrdinalIgnoreCase);
+                    <a class="btn btn-sm @(isAct ? "btn-sb-primary" : "btn-sb-outline")"
+                       asp-action="Menu" asp-route-hubId="@Model.SelectedHubId" asp-route-category="@cat" asp-route-lang="@lang">@cat</a>
+                }
+            </div>
+        </div>
+        <div class="col-md-4">
+            <form method="get" asp-action="Menu" class="d-flex gap-2">
+                <input type="hidden" name="hubId" value="@Model.SelectedHubId" />
+                <input type="hidden" name="category" value="@Model.SelectedCategory" />
+                <input type="hidden" name="lang" value="@lang" />
+                <input type="search" name="q" value="@Model.SearchQuery" class="form-control" placeholder="@L("Search food or brand...", "Tìm món hoặc thương hiệu...")" />
+                <button type="submit" class="btn btn-sb-primary">@L("Search", "Tìm")</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@if (activeHub.IsOverloaded)
+{
+    <div class="alert alert-danger d-flex justify-content-between align-items-center">
+        <span><strong>@activeHub.Name</strong> @L("is currently overloaded (≥90% capacity). Please choose another hub (BR8).", "đang quá tải (≥90%). Vui lòng chọn bếp khác (BR8).")</span>
+    </div>
+}
+
+<div class="row g-3">
+    @foreach (var f in Model.Foods)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="sb-food-card">
+                <img src="@f.ImageUrl" alt="@f.Name" class="sb-food-img" />
+                <div class="p-3 d-flex flex-column flex-grow-1">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                        <div>
+                            <div class="fw-bold">@f.Name</div>
+                            <div class="small text-muted">@f.BrandName · @f.Category</div>
+                        </div>
+                        <span class="fw-bold" style="color: var(--sb-orange);">@UiSampleData.FormatVnd(f.Price)</span>
+                    </div>
+                    <p class="small text-muted mb-3 flex-grow-1">@f.Description</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        @if (f.IsAvailable && !activeHub.IsOverloaded)
+                        {
+                            <span class="sb-badge sb-badge-success">@L("Available", "Còn món")</span>
+                            <a class="btn btn-sb-primary btn-sm" asp-action="Checkout" asp-route-lang="@lang">+ @L("Add to Cart", "Thêm vào giỏ")</a>
+                        }
+                        else
+                        {
+                            <span class="sb-badge sb-badge-muted">@L("Unavailable", "Tạm hết")</span>
+                            <button class="btn btn-sb-outline btn-sm" disabled>@L("Unavailable", "Tạm hết")</button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
