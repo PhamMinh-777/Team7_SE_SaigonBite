@@ -85,6 +85,7 @@ public class OrderStatusHistoryVm
     public OrderStatus Status { get; set; }
     public string Time { get; set; } = "";
     public string Actor { get; set; } = "";
+    public string? Reason { get; set; }
 }
 
 public class PriceBreakdownVm
@@ -104,6 +105,8 @@ public class PriceBreakdownVm
 
 public class OrderVm
 {
+    /// <summary>Database key (dbo.Orders.OrderId). 0 for UI sample data.</summary>
+    public int OrderId { get; set; }
     public string Id { get; set; } = "";
     public string CustomerName { get; set; } = "";
     public string CustomerType { get; set; } = "Local"; // Local or Tourist
@@ -114,6 +117,9 @@ public class OrderVm
     public string HubName { get; set; } = "";
     public OrderStatus Status { get; set; }
     public string PaymentMethod { get; set; } = "MoMo";
+    public string PaymentMethodCode { get; set; } = "";
+    public string PaymentStatus { get; set; } = "";
+    public string? VoucherCode { get; set; }
     public bool CashConfirmed { get; set; }
     public string? ShipperName { get; set; }
     public string PlacedTime { get; set; } = "";
@@ -122,6 +128,12 @@ public class OrderVm
     public List<OrderItemVm> Items { get; set; } = new();
     public PriceBreakdownVm Pricing { get; set; } = new();
     public List<OrderStatusHistoryVm> History { get; set; } = new();
+
+    /// <summary>FR9 / BR17: items can be edited only while the order is Placed.</summary>
+    public bool CanEdit => Status == OrderStatus.Placed;
+
+    /// <summary>FR10 / BR16: customers may cancel while Placed or Confirmed.</summary>
+    public bool CanCancel => Status == OrderStatus.Placed || Status == OrderStatus.Confirmed;
 }
 
 public class DeliveryNoteVm
@@ -141,19 +153,59 @@ public class CustomerHomeVm
     public int SelectedHubId { get; set; }
     public string SelectedCategory { get; set; } = "All";
     public string SearchQuery { get; set; } = "";
+    public List<string> Categories { get; set; } = new();
 }
 
 public class CheckoutVm
 {
     public HubVm SelectedHub { get; set; } = new();
     public List<OrderItemVm> CartItems { get; set; } = new();
-    public PriceBreakdownVm Pricing { get; set; } = new();
+
+    /// <summary>Price returned by usp_PreviewOrderPrice. Null when the preview failed (see PricingError).</summary>
+    public PriceBreakdownVm? Pricing { get; set; }
+    public string? PricingError { get; set; }
+    public string? PricingErrorVi { get; set; }
+
+    public string CustomerName { get; set; } = "";
     public string CustomerType { get; set; } = "Local";
-    public string DeliveryAddress { get; set; } = "227 Nguyễn Văn Cừ, Quận 5, TP.HCM";
-    public double DistanceKm { get; set; } = 3.2;
+    public string DeliveryAddress { get; set; } = "";
+    public decimal DistanceKm { get; set; } = 3.2m;
     public string VoucherCode { get; set; } = "";
-    public string SelectedPayment { get; set; } = "MoMo";
+    public string SelectedPayment { get; set; } = "";
+    public List<PaymentOptionVm> PaymentOptions { get; set; } = new();
     public List<VoucherVm> AvailableVouchers { get; set; } = new();
+
+    /// <summary>Estimate from current menu prices, shown only while the cart is incomplete.</summary>
+    public decimal EstimatedSubtotal => CartItems.Sum(i => i.LineTotal);
+    public bool IsEmpty => CartItems.Count == 0;
+}
+
+public class PaymentOptionVm
+{
+    public string Code { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+    public bool IsOnline { get; set; }
+
+    /// <summary>Reason the option cannot be used for the current total (e.g. BR14 COD limit), or null.</summary>
+    public string? DisabledReason { get; set; }
+}
+
+/// <summary>Form posted from the checkout page (FR2–FR7).</summary>
+public class CheckoutForm
+{
+    public string DeliveryAddress { get; set; } = "";
+    public decimal DistanceKm { get; set; } = 3.2m;
+    public string? VoucherCode { get; set; }
+    public string? PaymentMethod { get; set; }
+}
+
+/// <summary>Edit page for a Placed order (FR9).</summary>
+public class EditOrderVm
+{
+    public OrderVm Order { get; set; } = new();
+
+    /// <summary>Other dishes the same hub currently serves (can be added to the order).</summary>
+    public List<FoodVm> AddableFoods { get; set; } = new();
 }
 
 public class AdminDashboardVm
@@ -176,6 +228,11 @@ public class ReportsVm
     public decimal AverageOrderValue { get; set; }
     public Dictionary<string, decimal> RevenueByCategory { get; set; } = new();
     public Dictionary<string, decimal> RevenueByPayment { get; set; } = new();
+    public Dictionary<string, decimal> RevenueByBrand { get; set; } = new();
+    public Dictionary<string, decimal> DailyRevenue { get; set; } = new();
+    public int? HubId { get; set; }
+    public List<HubVm> Hubs { get; set; } = new();
+    public string? Error { get; set; }
     public List<HubUtilizationRowVm> HubRows { get; set; } = new();
 }
 
