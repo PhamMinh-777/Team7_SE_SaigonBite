@@ -4,8 +4,9 @@
     var lang = (ViewBag.Lang as string) ?? "EN";
     string L(string en, string vi) => UiSampleData.T(en, vi, lang);
     ViewData["Title"] = L("Home", "Trang chủ");
-    var activeHub = Model.Hubs.FirstOrDefault(h => h.Id == Model.SelectedHubId) ?? Model.Hubs.First();
-    var categories = new[] { "All", "Noodles", "Rice", "Bánh mì", "Drinks" };
+    var activeHub = Model.Hubs.FirstOrDefault(h => h.Id == Model.SelectedHubId) ?? new SaigonBite.Models.HubVm();
+    var categories = new[] { "All" }.Concat(Model.Categories).ToArray();
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
 <div class="sb-hero mb-4">
@@ -21,7 +22,7 @@
                     @L("Browse Full Menu", "Xem toàn bộ thực đơn") →
                 </a>
                 <a class="btn btn-outline-light btn-sm px-3 d-flex align-items-center" asp-action="Tracking" asp-route-lang="@lang">
-                    @L("Track Order #SB-10842", "Theo dõi đơn #SB-10842")
+                    @L("Track my latest order", "Theo dõi đơn gần nhất")
                 </a>
             </div>
         </div>
@@ -120,7 +121,13 @@
                         @if (f.IsAvailable && !activeHub.IsOverloaded)
                         {
                             <span class="sb-badge sb-badge-success">@L("Available", "Còn món")</span>
-                            <a class="btn btn-sb-primary btn-sm" asp-action="Checkout" asp-route-lang="@lang">+ @L("Add to Cart", "Thêm vào giỏ")</a>
+                            <form method="post" asp-action="AddToCart" class="m-0">
+                                <input type="hidden" name="hubId" value="@Model.SelectedHubId" />
+                                <input type="hidden" name="menuItemId" value="@f.Id" />
+                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <input type="hidden" name="lang" value="@lang" />
+                                <button type="submit" class="btn btn-sb-primary btn-sm">+ @L("Add to Cart", "Thêm vào giỏ")</button>
+                            </form>
                         }
                         else
                         {

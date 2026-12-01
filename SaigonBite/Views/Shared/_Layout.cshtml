@@ -1,5 +1,6 @@
 ﻿@using SaigonBite.Models
 @using SaigonBite.Services
+@inject SaigonBite.Services.Orders.CartService Cart
 @{
     var title = ViewData["Title"] as string ?? "SaigonBite";
     var lang = (ViewBag.Lang as string) ?? "EN";
@@ -52,13 +53,20 @@
                 @if (role == UserRole.Customer)
                 {
                     <a class="btn btn-sb-primary btn-sm" asp-controller="Customer" asp-action="Checkout" asp-route-lang="@lang">
-                        @L("Checkout", "Thanh toán") (2)
+                        @L("Checkout", "Thanh toán") (@Cart.Get().ItemCount)
                     </a>
                 }
             </div>
         </header>
 
         <main class="container-fluid p-3 p-md-4 flex-grow-1">
+            @if (TempData["Flash"] is string flash)
+            {
+                <div class="alert alert-@(TempData["FlashType"] as string ?? "success") alert-dismissible fade show" role="alert">
+                    @flash
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
             @RenderBody()
         </main>
 

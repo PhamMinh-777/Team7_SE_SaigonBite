@@ -4,8 +4,9 @@
     var lang = (ViewBag.Lang as string) ?? "EN";
     string L(string en, string vi) => UiSampleData.T(en, vi, lang);
     ViewData["Title"] = L("Browse Menu", "Thực đơn");
-    var activeHub = Model.Hubs.FirstOrDefault(h => h.Id == Model.SelectedHubId) ?? Model.Hubs.First();
-    var categories = new[] { "All", "Noodles", "Rice", "Bánh mì", "Drinks" };
+    var activeHub = Model.Hubs.FirstOrDefault(h => h.Id == Model.SelectedHubId) ?? new SaigonBite.Models.HubVm();
+    var categories = new[] { "All" }.Concat(Model.Categories).ToArray();
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
 }
 
 <div class="sb-card p-3 mb-4">
@@ -73,7 +74,13 @@
                         @if (f.IsAvailable && !activeHub.IsOverloaded)
                         {
                             <span class="sb-badge sb-badge-success">@L("Available", "Còn món")</span>
-                            <a class="btn btn-sb-primary btn-sm" asp-action="Checkout" asp-route-lang="@lang">+ @L("Add to Cart", "Thêm vào giỏ")</a>
+                            <form method="post" asp-action="AddToCart" class="m-0">
+                                <input type="hidden" name="hubId" value="@Model.SelectedHubId" />
+                                <input type="hidden" name="menuItemId" value="@f.Id" />
+                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <input type="hidden" name="lang" value="@lang" />
+                                <button type="submit" class="btn btn-sb-primary btn-sm">+ @L("Add to Cart", "Thêm vào giỏ")</button>
+                            </form>
                         }
                         else
                         {
@@ -86,3 +93,8 @@
         </div>
     }
 </div>
+
+@if (!Model.Foods.Any())
+{
+    <div class="sb-card p-4 text-center text-muted mt-3">@L("No dishes found for this hub / filter.", "Không có món phù hợp ở bếp này.")</div>
+}

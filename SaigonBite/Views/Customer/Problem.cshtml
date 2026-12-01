@@ -1,0 +1,12 @@
+@using SaigonBite.Services
+@{
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    string L(string en, string vi) => UiSampleData.T(en, vi, lang);
+    ViewData["Title"] = L("Something needs attention", "Cần kiểm tra lại");
+}
+
+<div class="sb-card p-4">
+    <h2 class="h5 mb-2">@L("We could not complete this request", "Không thể thực hiện yêu cầu")</h2>
+    <p class="text-muted mb-3">@ViewBag.Message</p>
+    <a class="btn btn-sb-primary btn-sm" asp-action="Menu" asp-route-lang="@lang">@L("Back to menu", "Về thực đơn")</a>
+</div>

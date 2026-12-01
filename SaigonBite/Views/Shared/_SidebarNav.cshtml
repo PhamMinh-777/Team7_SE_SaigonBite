@@ -1,5 +1,6 @@
 @using SaigonBite.Models
 @using SaigonBite.Services
+@inject SaigonBite.Services.Orders.CartService Cart
 @{
     var role = (ViewBag.Role as UserRole?) ?? UserRole.Customer;
     var activePage = (ViewBag.ActivePage as string) ?? "";
@@ -38,7 +39,11 @@
         </a>
         <a class="sb-nav-link @(activePage == "Checkout" ? "active" : "")" asp-controller="Customer" asp-action="Checkout" asp-route-lang="@lang">
             <span>@L("Cart & Checkout", "Giỏ hàng & Thanh toán")</span>
-            <span class="sb-nav-count">2</span>
+            @{ var cartCount = Cart.Get().ItemCount; }
+            @if (cartCount > 0)
+            {
+                <span class="sb-nav-count">@cartCount</span>
+            }
         </a>
 
         <div class="sb-nav-label">@L("YOUR ACCOUNT", "TÀI KHOẢN")</div>

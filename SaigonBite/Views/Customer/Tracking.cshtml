@@ -23,7 +23,24 @@
             <h2 class="h4 mb-1">@Model.Id · @Model.HubName</h2>
             <div class="small text-muted">@Model.Address (@Model.DistanceKm km) · @Model.PlacedDate @Model.PlacedTime</div>
         </div>
-        <span class="@UiSampleData.StatusBadgeClass(Model.Status)">@UiSampleData.StatusLabel(Model.Status, lang)</span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="@UiSampleData.StatusBadgeClass(Model.Status)">@UiSampleData.StatusLabel(Model.Status, lang)</span>
+            @if (Model.CanEdit)
+            {
+                <a class="btn btn-sb-outline btn-sm" asp-action="EditOrder" asp-route-id="@Model.OrderId" asp-route-lang="@lang">@L("Edit items", "Sửa món")</a>
+            }
+            @if (Model.CanCancel)
+            {
+                <form method="post" asp-action="CancelOrder" class="d-flex gap-1 m-0"
+                      onsubmit="return confirm('@L("Cancel this order? Online payments are refunded 100%.", "Hủy đơn này? Thanh toán online sẽ được hoàn 100%.")');">
+                    <input type="hidden" name="id" value="@Model.OrderId" />
+                    <input type="hidden" name="lang" value="@lang" />
+                    <input type="text" name="reason" maxlength="300" class="form-control form-control-sm" style="width: 180px;"
+                           placeholder="@L("Reason (optional)", "Lý do (không bắt buộc)")" />
+                    <button class="btn btn-outline-danger btn-sm" type="submit">@L("Cancel order", "Hủy đơn")</button>
+                </form>
+            }
+        </div>
     </div>
 
     <!-- 8-State Order Lifecycle Progress Tracker (BR15) -->
@@ -60,6 +77,10 @@
                         <div>
                             <span class="@UiSampleData.StatusBadgeClass(h.Status)">@UiSampleData.StatusLabel(h.Status, lang)</span>
                             <span class="small text-muted ms-2">@h.Actor</span>
+                            @if (!string.IsNullOrWhiteSpace(h.Reason))
+                            {
+                                <div class="small text-muted">@h.Reason</div>
+                            }
                         </div>
                         <span class="small fw-semibold">@h.Time</span>
                     </li>
@@ -79,9 +100,29 @@
                 </div>
             }
             <hr />
+            @{ var p = Model.Pricing; }
+            <div class="d-flex justify-content-between small py-1"><span class="text-muted">@L("Subtotal (S)", "Tạm tính (S)")</span><span>@UiSampleData.FormatVnd(p.SubtotalS)</span></div>
+            @if (p.QuietDiscountQ > 0)
+            {
+                <div class="d-flex justify-content-between small py-1"><span class="text-muted">@L("Quiet Kitchen (Q)", "Bếp vắng (Q)")</span><span class="text-success">-@UiSampleData.FormatVnd(p.QuietDiscountQ)</span></div>
+            }
+            @if (p.VoucherDiscountV > 0)
+            {
+                <div class="d-flex justify-content-between small py-1"><span class="text-muted">@L("Voucher", "Mã giảm giá") @Model.VoucherCode (V)</span><span class="text-success">-@UiSampleData.FormatVnd(p.VoucherDiscountV)</span></div>
+            }
+            <div class="d-flex justify-content-between small py-1"><span class="text-muted">@L("Delivery fee (D)", "Phí giao (D)")</span><span>@(p.FreeDeliveryApplied ? L("Free", "Miễn phí") : UiSampleData.FormatVnd(p.DeliveryFeeD))</span></div>
+            @if (p.RushHourR > 0)
+            {
+                <div class="d-flex justify-content-between small py-1"><span class="text-muted">@L("Rush hour (R)", "Giờ cao điểm (R)")</span><span>@UiSampleData.FormatVnd(p.RushHourR)</span></div>
+            }
+            @if (p.RainSurchargeR2 > 0)
+            {
+                <div class="d-flex justify-content-between small py-1"><span class="text-muted">@L("Heavy rain (R2)", "Mưa lớn (R2)")</span><span>@UiSampleData.FormatVnd(p.RainSurchargeR2)</span></div>
+            }
+            <hr />
             <div class="d-flex justify-content-between small py-1">
                 <span class="text-muted">@L("Payment Method", "Thanh toán")</span>
-                <span class="fw-semibold">@Model.PaymentMethod</span>
+                <span class="fw-semibold">@Model.PaymentMethod @(string.IsNullOrEmpty(Model.PaymentStatus) ? "" : "· " + Model.PaymentStatus)</span>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-2">
                 <span class="fw-bold">@L("Total", "Tổng cộng")</span>

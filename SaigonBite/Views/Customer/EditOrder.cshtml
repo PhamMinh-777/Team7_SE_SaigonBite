@@ -1,0 +1,88 @@
+@model SaigonBite.Models.EditOrderVm
+@using SaigonBite.Services
+@{
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    string L(string en, string vi) => UiSampleData.T(en, vi, lang);
+    ViewData["Title"] = L("Edit order", "Sửa đơn") + " " + Model.Order.Id;
+    var i = 0;
+}
+
+<form method="post" asp-action="EditOrder" asp-route-id="@Model.Order.OrderId">
+    <input type="hidden" name="lang" value="@lang" />
+
+    <div class="sb-card p-3 p-md-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <h2 class="h5 mb-1">@L("Edit items", "Sửa món") · @Model.Order.Id</h2>
+                <div class="small text-muted">
+                    @L("Allowed only while the order is Placed (FR9). Dishes already in the order keep the price you paid; new dishes use today's price. Set quantity to 0 to remove a dish.",
+                       "Chỉ sửa được khi đơn ở trạng thái Đã đặt (FR9). Món đã có giữ nguyên giá lúc đặt; món mới dùng giá hiện tại. Đặt số lượng 0 để bỏ món.")
+                </div>
+            </div>
+            <span class="sb-badge sb-badge-info">@Model.Order.HubName</span>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light small">
+                    <tr>
+                        <th>@L("Dish in order", "Món trong đơn")</th>
+                        <th class="text-end">@L("Price paid", "Giá lúc đặt")</th>
+                        <th class="text-center" style="width: 120px;">@L("Qty (0–20)", "SL (0–20)")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Order.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@item.Name</td>
+                            <td class="text-end">@UiSampleData.FormatVnd(item.UnitPrice)</td>
+                            <td class="text-center">
+                                <input type="hidden" name="items[@i].MenuItemId" value="@item.FoodId" />
+                                <input type="number" name="items[@i].Quantity" value="@item.Quantity" min="0" max="20" class="form-control form-control-sm text-center" />
+                            </td>
+                        </tr>
+                        i++;
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    @if (Model.AddableFoods.Any())
+    {
+        <div class="sb-card p-3 p-md-4 mb-4">
+            <h3 class="h6 mb-3">@L("Add dishes from the same hub", "Thêm món cùng bếp")</h3>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <tbody>
+                        @foreach (var f in Model.AddableFoods)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@f.Name</div>
+                                    <div class="small text-muted">@f.BrandName · @f.Category</div>
+                                </td>
+                                <td class="text-end">@UiSampleData.FormatVnd(f.Price)</td>
+                                <td class="text-center" style="width: 120px;">
+                                    <input type="hidden" name="items[@i].MenuItemId" value="@f.Id" />
+                                    <input type="number" name="items[@i].Quantity" value="0" min="0" max="20" class="form-control form-control-sm text-center" />
+                                </td>
+                            </tr>
+                            i++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-sb-primary">@L("Save changes", "Lưu thay đổi")</button>
+        <a class="btn btn-sb-outline" asp-action="Tracking" asp-route-id="@Model.Order.OrderId" asp-route-lang="@lang">@L("Back", "Quay lại")</a>
+    </div>
+    <p class="small text-muted mt-2 mb-0">
+        @L("The total is recalculated by the server with the original fees, voucher and Quiet Kitchen rate.",
+           "Tổng tiền được máy chủ tính lại với phí, mã giảm giá và mức giảm bếp vắng ban đầu.")
+    </p>
+</form>
