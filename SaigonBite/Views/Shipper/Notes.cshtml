@@ -1,53 +1,44 @@
-@model List<SaigonBite.Models.DeliveryNoteVm>
+@model List<SaigonBite.Models.Entities.DeliveryNote>
+@using SaigonBite.Models.Entities
 @{
-    ViewData["Title"] = "Delivery Notes";
+    var lang = (string?)ViewBag.Lang ?? "EN";
+    string L(string en, string vi) => lang == "VI" ? vi : en;
+    ViewData["Title"] = L("Delivery Notes", "Ghi chú giao hàng");
+    string Status(string s) => s switch { "READY" => L("Ready", "Sẵn sàng"), "OUT_FOR_DELIVERY" => L("Out for delivery", "Đang giao"), "DELIVERED" => L("Delivered", "Đã giao"), "FAILED" => L("Failed", "Thất bại"), "DRAFT" => L("Draft", "Nháp"), "FINALIZED" => L("Finalized", "Đã chốt"), "PAID" => L("Paid", "Đã thanh toán"), "PENDING" => L("Pending", "Chờ thanh toán"), "REVIEW" => L("Review", "Chờ xem xét"), "PLACED" => L("Placed", "Đã đặt"), "CONFIRMED" => L("Confirmed", "Đã xác nhận"), "PREPARING" => L("Preparing", "Đang chuẩn bị"), _ => s };
+    var orders = (List<Order>)ViewBag.ActiveOrders;
 }
-
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h1 class="h3 mb-1">Delivery Notes</h1>
-        <p class="text-muted small mb-0">Draft delivery notes CRUD (Assumption A-03: finalized delivery history cannot be deleted).</p>
-    </div>
-    <button class="btn btn-sb-primary btn-sm" data-bs-toggle="modal" data-bs-target="#noteModal">+ New Draft Note</button>
+<link rel="stylesheet" href="~/css/uc3.css" asp-append-version="true" />
+<section class="uc3" data-uc3>
+<header class="uc3-heading"><div><div class="uc3-kicker">SAIGONBITE / UC3</div><h1>@ViewData["Title"]</h1></div><span class="uc3-pill">@L("Delivery operations", "Vận hành giao hàng")</span></header>
+<partial name="_DeliveryMessages" />
+<div class="uc3-metrics">
+<div class="uc3-metric"><span>@L("Visible notes", "Ghi chú hiển thị")</span><strong>@(Model.Count)</strong></div>
+<div class="uc3-metric"><span>@L("Drafts", "Ghi chú nháp")</span><strong>@(Model.Count(n => n.NoteStatus == "DRAFT"))</strong></div>
+<div class="uc3-metric"><span>@L("Finalized", "Đã chốt")</span><strong>@(Model.Count(n => n.NoteStatus == "FINALIZED"))</strong></div>
 </div>
+
+<article class="uc3-card mb-4"><h2>@L("Create draft", "Tạo ghi chú nháp")</h2>
+@if(orders.Count == 0) { <p class="text-muted mb-0">@L("No active assigned orders.", "Không có đơn đang giao.")</p> }
+else { <form asp-controller="Shipper" asp-action="SaveNote" asp-route-lang="@lang" asp-antiforgery="true" method="post" data-uc3-submit>
+<label class="form-label" for="newOrder">@L("Order", "Đơn hàng")</label><select id="newOrder" name="orderId" class="form-select mb-3" required>@foreach(var o in orders) { <option value="@o.OrderId">@o.OrderCode</option> }</select>
+<label class="form-label" for="newContent">@L("Note content", "Nội dung ghi chú")</label><textarea id="newContent" class="form-control mb-2" name="content" maxlength="1000" required rows="3"></textarea><button type="submit" class="btn btn-sb-primary">@L("Save Draft", "Lưu nháp")</button></form> }
+</article>
+<div class="uc3-tools"><div><label class="form-label" for="uc3-search">@L("Search", "Tìm kiếm")</label><input id="uc3-search" data-uc3-search class="form-control" type="search" placeholder="@L("Order code, address or details", "Mã đơn, địa chỉ hoặc nội dung")" /></div><div><label class="form-label" for="uc3-filter">@L("Status", "Trạng thái")</label><select id="uc3-filter" data-uc3-filter class="form-select"><option value="">@L("All statuses", "Tất cả")</option><option value="DRAFT">@Status("DRAFT")</option><option value="FINALIZED">@Status("FINALIZED")</option></select></div><div class="uc3-result" aria-live="polite"><span data-uc3-count></span> @L("matching records", "kết quả phù hợp")</div></div>
+<div class="uc3-empty" data-uc3-empty hidden>@L("No matching records.", "Không có kết quả phù hợp.")</div>
 
 <div class="row g-3">
-    @foreach (var n in Model)
-    {
-        <div class="col-md-6">
-            <div class="sb-card p-3 p-md-4 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold">@n.OrderId</span>
-                    <span class="sb-badge @(n.IsFinalized ? "sb-badge-muted" : "sb-badge-warning")">@(n.IsFinalized ? "Finalized (Locked)" : "Draft")</span>
-                </div>
-                <p class="small mb-2">@n.Text</p>
-                <div class="d-flex justify-content-between align-items-center">
-                    <span class="small text-muted">Updated: @n.UpdatedAt</span>
-                    @if (!n.IsFinalized)
-                    {
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-sb-outline btn-sm" data-bs-toggle="modal" data-bs-target="#noteModal">Edit</button>
-                            <button class="btn btn-outline-danger btn-sm">Discard</button>
-                        </div>
-                    }
-                </div>
-            </div>
-        </div>
-    }
+@foreach(var n in Model) {
+<div class="col-12 col-xl-6" data-uc3-item data-status="@n.NoteStatus" data-search="@n.Order.OrderCode @n.NoteId @n.Content">
+<article class="uc3-card h-100"><div class="uc3-card-head"><h2>@n.Order.OrderCode <small class="uc3-note-id">#@n.NoteId</small></h2><span class="uc3-status" data-state="@n.NoteStatus">@Status(n.NoteStatus)</span></div>
+@if(n.NoteStatus == "DRAFT" && (n.Order.Status == "READY" || n.Order.Status == "OUT_FOR_DELIVERY")) {
+<form asp-controller="Shipper" asp-action="SaveNote" asp-route-lang="@lang" asp-antiforgery="true" method="post" data-uc3-submit>
+<input type="hidden" name="noteId" value="@n.NoteId"/><input type="hidden" name="orderId" value="@n.OrderId"/><label class="form-label" for="note-@n.NoteId">@L("Edit existing draft", "Sửa ghi chú hiện có")</label><textarea id="note-@n.NoteId" class="form-control mb-2" name="content" maxlength="1000" required rows="3">@n.Content</textarea><button type="submit" class="btn btn-sb-primary">@L("Update Draft", "Cập nhật nháp")</button></form>
+<form asp-controller="Shipper" asp-action="DiscardNote" asp-route-lang="@lang" asp-antiforgery="true" method="post" class="mt-2" data-uc3-submit data-confirm="@L("Discard this draft?", "Loại bỏ ghi chú nháp này?")"><input type="hidden" name="noteId" value="@n.NoteId"/><button type="submit" class="btn btn-outline-danger">@L("Discard Draft", "Bỏ nháp")</button></form>
+} else { <p class="uc3-note-text">@n.Content</p><span class="uc3-readonly">@L("Read only – preserved for history", "Chỉ đọc – lưu giữ lịch sử")</span> }
+<p class="text-muted small mt-3 mb-0">@L("Updated", "Cập nhật"): @n.UpdatedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm") ICT</p></article></div> }
 </div>
-
-<div class="modal fade" id="noteModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header"><h5 class="modal-title">Draft Delivery Note</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">
-                <div class="mb-3"><label class="form-label small fw-semibold">Order ID</label><input type="text" class="form-control" placeholder="#SB-10840" /></div>
-                <div class="mb-3"><label class="form-label small fw-semibold">Note</label><textarea class="form-control" rows="3"></textarea></div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-sb-outline" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-sb-primary" data-bs-dismiss="modal">Save Draft</button>
-            </div>
-        </div>
-    </div>
-</div>
+<nav class="uc3-pager" aria-label="@L("Pagination", "Phân trang")" data-uc3-pager hidden><button type="button" class="btn btn-sb-outline" data-uc3-prev>@L("Previous", "Trước")</button><span data-uc3-page aria-live="polite"></span><button type="button" class="btn btn-sb-outline" data-uc3-next>@L("Next", "Sau")</button></nav>
+</section>
+@section Scripts {
+    <script src="~/js/uc3.js" asp-append-version="true"></script>
+}

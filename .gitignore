@@ -486,3 +486,9 @@ SE_FinalProject_Requirements/
 UI_References/
 CONTEXT.md
 Team7_SE_Part2_Report_SaigonBite.pdf
+
+# UC3 local backup files
+/tests/UC3_Playwright/**/*.bak
+/tests/UC3_Playwright/**/*.backup
+/tests/UC3_Playwright/playwright-report/
+/tests/UC3_Playwright/playwright/.cache/
