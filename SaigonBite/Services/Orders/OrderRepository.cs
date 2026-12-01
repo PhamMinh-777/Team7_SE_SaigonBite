@@ -62,7 +62,7 @@ public class OrderRepository
     public async Task<(List<BrandVm> Brands, List<FoodVm> Foods)> GetMenuAsync(int hubId)
     {
         var brands = await _db.HubBrands.AsNoTracking()
-            .Where(hb => hb.HubId == hubId && hb.IsActive && hb.Brand.IsActive)
+            .Where(hb => hb.HubId == hubId && hb.IsActive && hb.Hub.IsActive && hb.Brand.IsActive && hb.Brand.IsAvailable)
             .OrderBy(hb => hb.Brand.Name)
             .Select(hb => new BrandVm
             {

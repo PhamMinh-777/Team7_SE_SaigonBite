@@ -5,6 +5,12 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SaigonBite", "SaigonBite\SaigonBite.csproj", "{6C9288F1-6B6E-47DD-BFBF-9B4252D840D0}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "UC2", "UC2", "{3911D2A5-CA8E-A707-AB79-3357B2102190}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "UC2.Tests", "tests\UC2\UC2.Tests.csproj", "{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,8 +33,24 @@ Global
 		{6C9288F1-6B6E-47DD-BFBF-9B4252D840D0}.Release|x64.Build.0 = Release|Any CPU
 		{6C9288F1-6B6E-47DD-BFBF-9B4252D840D0}.Release|x86.ActiveCfg = Release|Any CPU
 		{6C9288F1-6B6E-47DD-BFBF-9B4252D840D0}.Release|x86.Build.0 = Release|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Debug|x64.Build.0 = Debug|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Debug|x86.Build.0 = Debug|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Release|x64.ActiveCfg = Release|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Release|x64.Build.0 = Release|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Release|x86.ActiveCfg = Release|Any CPU
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{3911D2A5-CA8E-A707-AB79-3357B2102190} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{03CDD14E-2B36-4CFE-A4AC-9A5897ED5AAD} = {3911D2A5-CA8E-A707-AB79-3357B2102190}
 	EndGlobalSection
 EndGlobal

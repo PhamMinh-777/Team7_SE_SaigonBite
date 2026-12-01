@@ -65,7 +65,7 @@ public partial class SaigonBiteDbContext : DbContext
     public virtual DbSet<VwHubLoad> VwHubLoads { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
+    {
         if (!optionsBuilder.IsConfigured)
             optionsBuilder.UseSqlServer("Name=ConnectionStrings:DefaultConnection");
     }
@@ -74,6 +74,8 @@ public partial class SaigonBiteDbContext : DbContext
     {
         modelBuilder.Entity<Brand>(entity =>
         {
+            entity.Property(e => e.UpdatedAt).HasPrecision(0).HasDefaultValueSql("sysutcdatetime()");
+            entity.Property(e => e.IsAvailable).HasDefaultValue(true);
             entity.HasKey(e => e.BrandId).HasName("PK__Brands__DAD4F05E2B6520BE");
 
             entity.ToTable(tb => tb.HasTrigger("tr_Brands_NoDelete"));
@@ -239,6 +241,7 @@ public partial class SaigonBiteDbContext : DbContext
 
         modelBuilder.Entity<MenuItem>(entity =>
         {
+            entity.Property(e => e.CreatedAt).HasPrecision(0).HasDefaultValueSql("sysutcdatetime()");
             entity.HasKey(e => e.MenuItemId).HasName("PK__MenuItem__8943F722965186F7");
 
             entity.ToTable(tb => tb.HasTrigger("tr_MenuItems_NoDelete"));

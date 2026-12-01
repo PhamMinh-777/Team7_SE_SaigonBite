@@ -77,6 +77,13 @@ builder.Services.AddSingleton<IPaymentStrategy, ApplePayPaymentStrategy>();
 builder.Services.AddSingleton<IPaymentStrategy, PayPalPaymentStrategy>();
 builder.Services.AddSingleton<PaymentStrategyFactory>();
 
+builder.Services.AddScoped<IBrandRepository, CatalogRepository>();
+builder.Services.AddScoped<IMenuItemRepository, CatalogRepository>();
+builder.Services.AddScoped<IHubRepository, CatalogRepository>();
+builder.Services.AddScoped<BrandService>();
+builder.Services.AddScoped<MenuService>();
+builder.Services.AddScoped<ReportService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

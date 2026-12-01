@@ -1,4 +1,4 @@
-﻿param([string]$ServerInstance = '.\MSSQLSERVER02', [switch]$TestsOnly)
+param([string]$ServerInstance = '.\MSSQLSERVER02', [switch]$TestsOnly)
 $ErrorActionPreference = 'Stop'
 $cs = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
 $cs['Data Source'] = $ServerInstance
@@ -28,6 +28,7 @@ try {
         Run-SqlFile 'UC3_CreateDevDB.sql'
         $conn.ChangeDatabase('SaigonBiteUC3Dev')
         Run-SqlFile 'UC3_Patch.sql'
+        Run-SqlFile '../SaigonBite/Data/Migrations/UC2.sql'
         Run-SqlFile 'UC3_SeedDemo.sql'
         Write-Host 'PASS: UC3 isolated database, procedures and demo data' -ForegroundColor Green
     }

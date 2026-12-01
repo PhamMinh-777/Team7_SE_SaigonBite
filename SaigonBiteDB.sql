@@ -162,6 +162,8 @@ CREATE TABLE dbo.Brands (
     Name        NVARCHAR(100) NOT NULL,
     Description NVARCHAR(500) NOT NULL,
     LogoUrl     NVARCHAR(300) NULL,
+    IsAvailable BIT NOT NULL DEFAULT 1,
+    UpdatedAt DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
     IsActive    BIT NOT NULL DEFAULT 1,
     CreatedAt   DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT UQ_Brands_Name UNIQUE (Name)
@@ -189,6 +191,7 @@ CREATE TABLE dbo.MenuItems (
     Name        NVARCHAR(150) NOT NULL,
     Description NVARCHAR(500) NULL,
     ImageUrl    NVARCHAR(300) NULL,
+    CreatedAt DATETIME2(0) NOT NULL DEFAULT SYSUTCDATETIME(),
     Price       DECIMAL(12,0) NOT NULL CHECK (Price > 0),
     IsAvailable BIT NOT NULL DEFAULT 1,   -- currently offered or temporarily sold out (Toggle Item Availability)
     IsActive    BIT NOT NULL DEFAULT 1,   -- record still in use, or soft-deleted
@@ -450,7 +453,7 @@ BEGIN
         INTO #priced
         FROM @Items i
         JOIN dbo.MenuItems m WITH (HOLDLOCK) ON m.MenuItemId=i.MenuItemId
-        JOIN dbo.Brands b WITH (HOLDLOCK) ON b.BrandId=m.BrandId AND b.IsActive=1
+        JOIN dbo.Brands b WITH (HOLDLOCK) ON b.BrandId=m.BrandId AND b.IsActive=1 AND b.IsAvailable=1
         JOIN dbo.Categories c WITH (HOLDLOCK) ON c.CategoryId=m.CategoryId AND c.IsActive=1
         JOIN dbo.HubBrands hb WITH (HOLDLOCK) ON hb.BrandId=m.BrandId AND hb.HubId=@HubId AND hb.IsActive=1
         WHERE m.IsActive=1 AND m.IsAvailable=1;
@@ -582,7 +585,7 @@ BEGIN
                    WHERE NOT EXISTS (SELECT 1 FROM dbo.OrderLines ol WHERE ol.OrderId=@OrderId AND ol.MenuItemId=i.MenuItemId AND ol.Quantity>=i.Quantity)
                      AND NOT EXISTS (SELECT 1 FROM dbo.MenuItems m WITH (HOLDLOCK)
                                      JOIN dbo.HubBrands hb WITH (HOLDLOCK) ON hb.BrandId=m.BrandId AND hb.HubId=@hub AND hb.IsActive=1
-                                     JOIN dbo.Brands b WITH (HOLDLOCK) ON b.BrandId=m.BrandId AND b.IsActive=1
+                                     JOIN dbo.Brands b WITH (HOLDLOCK) ON b.BrandId=m.BrandId AND b.IsActive=1 AND b.IsAvailable=1
                                      JOIN dbo.Categories c WITH (HOLDLOCK) ON c.CategoryId=m.CategoryId AND c.IsActive=1
                                      JOIN dbo.Hubs h WITH (HOLDLOCK) ON h.HubId=hb.HubId AND h.IsActive=1
                                      WHERE m.MenuItemId=i.MenuItemId AND m.IsActive=1 AND m.IsAvailable=1))
@@ -737,8 +740,8 @@ CREATE PROCEDURE dbo.usp_DeactivateBrand @BrandId INT
 AS
 BEGIN
     SET XACT_ABORT ON; BEGIN TRAN;
-    UPDATE dbo.Brands     SET IsActive=0 WHERE BrandId=@BrandId;
-    UPDATE dbo.MenuItems  SET IsActive=0, IsAvailable=0 WHERE BrandId=@BrandId;
+    UPDATE dbo.Brands     SET IsActive=0, UpdatedAt=SYSUTCDATETIME() WHERE BrandId=@BrandId;
+    UPDATE dbo.MenuItems  SET IsActive=0, IsAvailable=0, UpdatedAt=SYSUTCDATETIME() WHERE BrandId=@BrandId;
     UPDATE dbo.HubBrands  SET IsActive=0 WHERE BrandId=@BrandId;
     COMMIT;
 END;

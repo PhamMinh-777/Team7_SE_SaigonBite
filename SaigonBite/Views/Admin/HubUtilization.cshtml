@@ -1,63 +1,58 @@
-@model SaigonBite.Models.ReportsVm
+@model List<SaigonBite.Services.HubReportRow>
+@using System.Globalization
 @{
     ViewData["Title"] = "Hub Utilization Report (R2)";
+    var hubs = Model.OrderBy(r => r.Name).ToList();
+    string Band(decimal percent) => percent >= 90 ? "Overloaded" : percent < 30 ? "Quiet" : "Normal";
 }
-
-<div class="mb-4">
-    <h1 class="h3 mb-1">Hub Utilization Report (R2)</h1>
-    <p class="text-muted small mb-0">Orders handled, average preparation time (Confirmed to Ready), current load %, and Quiet Kitchen discounts granted.</p>
-</div>
-
-<div class="sb-card p-3 p-md-4 mb-4">
-    <h2 class="h5 mb-3">Kitchen Load Comparison</h2>
-    <canvas id="hubChart" height="100"></canvas>
-</div>
-
-<div class="sb-card p-3 p-md-4">
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead class="table-light small">
-                <tr>
-                    <th>Kitchen Hub</th>
-                    <th>Orders Handled</th>
-                    <th>Avg Prep Time (Confirmed → Ready)</th>
-                    <th>Current Load %</th>
-                    <th>Quiet Kitchen Discounts (BR7)</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var r in Model.HubRows)
-                {
-                    var badge = r.CurrentLoadPercent >= 90 ? "sb-badge-danger" : r.CurrentLoadPercent < 30 ? "sb-badge-success" : "sb-badge-info";
-                    <tr>
-                        <td class="fw-bold">@r.HubName</td>
-                        <td>@r.OrdersHandled</td>
-                        <td>@r.AvgPrepMinutes min</td>
-                        <td><span class="sb-badge @badge">@r.CurrentLoadPercent%</span></td>
-                        <td>@r.QuietDiscountsGranted</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<h1 class="h3">Hub utilization</h1>
+<form method="get" class="d-flex flex-wrap align-items-end gap-3 mb-4">
+    <label>From<input class="form-control" type="date" name="from" value="@ViewBag.From" required /></label>
+    <label>Through<input class="form-control" type="date" name="to" value="@ViewBag.To" required /></label>
+    <button class="btn btn-sb-primary">Update report</button>
+</form>
+<div asp-validation-summary="All" class="text-danger"></div>
+@if (hubs.Count > 0)
+{
+    <div class="row g-3 mb-4">
+        <section class="col-lg-8"><div class="sb-card h-100 p-4">
+            <h2 class="h5">Kitchen load comparison</h2>
+            <p class="small text-muted">Confirmed and preparing orders as a share of kitchen capacity</p>
+            <div class="util-chart">
+            @foreach (var row in hubs)
+            {
+                <div class="util-column">
+                    <strong>@row.LoadPercent%</strong>
+                    <div class="util-track" aria-hidden="true"><span class="@Band(row.LoadPercent).ToLowerInvariant()"
+                        style="height: @(Math.Min(100, row.LoadPercent).ToString(CultureInfo.InvariantCulture))%"></span></div>
+                    <span>@row.Name</span>
+                </div>
+            }
+            </div>
+        </div></section>
+        <section class="col-lg-4"><div class="sb-card h-100 p-4">
+            <h2 class="h5">Capacity distribution</h2>
+            <dl>@foreach (var band in new[] { "Quiet", "Normal", "Overloaded" })
+            {
+                <div class="d-flex justify-content-between border-bottom py-2">
+                    <dt>@band</dt><dd class="mb-0">@hubs.Count(r => Band(r.LoadPercent) == band)</dd>
+                </div>
+            }</dl>
+        </div></section>
     </div>
-</div>
-
-@section Scripts {
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-<script>
-if (window.Chart) {
-    new Chart(document.getElementById('hubChart'), {
-        type: 'bar',
-        data: {
-            labels: [@Html.Raw(string.Join(",", Model.HubRows.Select(r => $"'{r.HubName}'")))],
-            datasets: [{
-                label: 'Current Load %',
-                data: [@string.Join(",", Model.HubRows.Select(r => r.CurrentLoadPercent))],
-                backgroundColor: [@Html.Raw(string.Join(",", Model.HubRows.Select(r => r.CurrentLoadPercent >= 90 ? "'#ef4444'" : r.CurrentLoadPercent < 30 ? "'#10b981'" : "'#f97316'")))]
-            }]
-        },
-        options: { plugins: { legend: { display: false } }, scales: { y: { max: 100, beginAtZero: true } } }
-    });
 }
-</script>
-}
+<div class="sb-card p-4 table-responsive">
+<table class="table align-middle">
+    <caption>Counts and preparation times cover orders placed in the selected UTC dates. Load is current.</caption>
+    <thead><tr><th>Kitchen hub</th><th>Handled orders</th><th>Average prep (confirmed to ready)</th><th>Live kitchen load</th><th>Quiet Kitchen discounts</th></tr></thead>
+    <tbody>
+    @foreach (var row in hubs)
+    {
+        var band = Band(row.LoadPercent);
+        <tr><th>@row.Name</th><td>@row.OrderCount</td><td>@row.AvgPrepMinutes min</td>
+            <td><progress class="hub-load @band.ToLowerInvariant()" aria-label="@row.Name load" max="100"
+                value="@Math.Min(100, row.LoadPercent).ToString(System.Globalization.CultureInfo.InvariantCulture)"></progress>
+                <div>@row.LoadPercent% · @band</div></td><td>@row.QuietKitchenDiscountCount</td></tr>
+    }
+    </tbody>
+</table></div>

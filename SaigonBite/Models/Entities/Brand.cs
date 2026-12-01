@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace SaigonBite.Models.Entities;
@@ -13,7 +13,11 @@ public partial class Brand
 
     public string? LogoUrl { get; set; }
 
-    public bool IsActive { get; set; }
+    public bool IsActive { get; set; } = true;
+
+    public bool IsAvailable { get; set; } = true;
+
+    public DateTime UpdatedAt { get; set; }
 
     public DateTime CreatedAt { get; set; }
 

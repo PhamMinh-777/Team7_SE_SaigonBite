@@ -11,11 +11,12 @@ namespace SaigonBite.Controllers;
 public class AccountController(SaigonBiteDbContext db) : Controller
 {
     [HttpGet]
-    public IActionResult Login(string lang = "EN") { ViewBag.Lang = lang; return View(); }
+    public IActionResult Login(string? returnUrl, string lang = "EN") { ViewBag.ReturnUrl = returnUrl; ViewBag.Lang = lang; return View(); }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Login(string? loginName, string? password, string lang = "EN")
+    public async Task<IActionResult> Login(string? loginName, string? password, string? returnUrl, string lang = "EN")
     {
+        ViewBag.ReturnUrl = returnUrl;
         ViewBag.Lang = lang;
         if (string.IsNullOrWhiteSpace(loginName) || string.IsNullOrEmpty(password) || loginName.Length > 100 || password.Length > 256)
         { ModelState.AddModelError("", "Invalid login or password."); return View(); }
@@ -31,6 +32,7 @@ public class AccountController(SaigonBiteDbContext db) : Controller
             new Claim(ClaimTypes.Role, user.UserRole)
         }, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+        if (Url.IsLocalUrl(returnUrl)) return LocalRedirect(returnUrl!);
         return user.UserRole switch {
             "ADMIN" => RedirectToAction("Shippers", "Admin", new { lang }),
             "SHIPPER" => RedirectToAction("Deliveries", "Shipper", new { lang }),

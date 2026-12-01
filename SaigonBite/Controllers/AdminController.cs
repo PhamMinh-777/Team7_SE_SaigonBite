@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.Data.SqlClient;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using SaigonBite.Models;
 using SaigonBite.Services;
 using SaigonBite.Services.Orders;
@@ -9,7 +11,8 @@ using SaigonBite.Services.Orders;
 namespace SaigonBite.Controllers;
 
 [Authorize(Roles = "ADMIN")]
-public class AdminController(DeliveryService deliveries, OrderRepository orders) : Controller
+public class AdminController(DeliveryService deliveries, OrderRepository orders, BrandService brands,
+    MenuService menu, ReportService reports) : Controller
 {
     // UC1 / R1 revenue report
     private readonly OrderRepository _orders = orders;
@@ -39,18 +42,57 @@ public class AdminController(DeliveryService deliveries, OrderRepository orders)
         return View(vm);
     }
 
-    public IActionResult Brands(string lang = "EN")
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> Brands(string lang = "EN")
     {
         SetContext("Brands", lang);
-        ViewBag.Hubs = UiSampleData.GetHubs();
-        return View(UiSampleData.GetBrands());
+        ViewBag.Hubs = await brands.ActiveHubs();
+        return View(await brands.List());
     }
 
-    public IActionResult MenuItems(string lang = "EN")
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> MenuItems(string lang = "EN")
     {
         SetContext("MenuItems", lang);
-        ViewBag.Brands = UiSampleData.GetBrands();
-        return View(UiSampleData.GetFoods());
+        ViewBag.Brands = (await brands.List()).Where(b => b.IsActive).ToList();
+        ViewBag.Categories = await menu.Categories();
+        return View(await menu.List());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "ADMIN")]
+    public Task<IActionResult> SaveBrand(int? id, BrandInput input) => Change(nameof(Brands),
+        () => id.HasValue ? brands.UpdateBrand(id.Value, input) : brands.CreateBrand(input));
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "ADMIN")]
+    public Task<IActionResult> DeactivateBrand(int id) => Change(nameof(Brands), () => brands.SoftDeleteBrand(id));
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "ADMIN")]
+    public Task<IActionResult> SaveMenuItem(int? id, MenuInput input) => Change(nameof(MenuItems),
+        () => id.HasValue ? menu.UpdateMenuItem(id.Value, input) : menu.CreateMenuItem(input));
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "ADMIN")]
+    public Task<IActionResult> DeactivateMenuItem(int id) => Change(nameof(MenuItems), () => menu.SoftDelete(id));
+
+    [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> SetAvailability(int id, bool? available)
+    {
+        if (!ModelState.IsValid || available is null) return BadRequest("Choose an availability state.");
+        try { await menu.SetAvailability(id, available.Value); }
+        catch (ValidationException ex) { return Conflict(ex.Message); }
+        return Ok(new { available });
+    }
+
+    private async Task<IActionResult> Change(string page, Func<Task> save)
+    {
+        try
+        {
+            if (!ModelState.IsValid) throw new ValidationException("Check the submitted fields and try again.");
+            await save();
+        }
+        catch (ValidationException ex) { TempData["CatalogError"] = ex.Message; }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 2601 or 2627 })
+        { TempData["CatalogError"] = "This name is already in use."; }
+        return RedirectToAction(page);
     }
 
     public IActionResult Hubs(string lang = "EN")
@@ -113,19 +155,20 @@ public class AdminController(DeliveryService deliveries, OrderRepository orders)
         return View(vm);
     }
 
-    public IActionResult HubUtilization(string lang = "EN")
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> HubUtilization(DateOnly? from, DateOnly? to, string lang = "EN")
     {
         SetContext("HubUtilization", lang);
-        var vm = new ReportsVm
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        from ??= today.AddDays(-29);
+        to ??= today;
+        ViewBag.From = from.Value.ToString("yyyy-MM-dd");
+        ViewBag.To = to.Value.ToString("yyyy-MM-dd");
+        if (ModelState.IsValid)
         {
-            HubRows = new()
-            {
-                new HubUtilizationRowVm { HubName = "District 1 Hub", OrdersHandled = 24, AvgPrepMinutes = 18, CurrentLoadPercent = 68, QuietDiscountsGranted = 1 },
-                new HubUtilizationRowVm { HubName = "Bình Thạnh Hub", OrdersHandled = 16, AvgPrepMinutes = 20, CurrentLoadPercent = 67, QuietDiscountsGranted = 2 },
-                new HubUtilizationRowVm { HubName = "Thủ Đức Hub", OrdersHandled = 9, AvgPrepMinutes = 15, CurrentLoadPercent = 20, QuietDiscountsGranted = 4 },
-                new HubUtilizationRowVm { HubName = "District 7 Hub", OrdersHandled = 8, AvgPrepMinutes = 24, CurrentLoadPercent = 95, QuietDiscountsGranted = 0 }
-            }
-        };
-        return View(vm);
+            try { return View(await reports.GenerateReportR2(from.Value, to.Value)); }
+            catch (ValidationException ex) { ModelState.AddModelError("", ex.Message); }
+        }
+        return View(new List<HubReportRow>());
     }
 }
