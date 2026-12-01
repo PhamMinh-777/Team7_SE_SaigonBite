@@ -1,11 +1,19 @@
 using Microsoft.AspNetCore.Mvc;
 using SaigonBite.Models;
 using SaigonBite.Services;
+using SaigonBite.Services.Orders;
 
 namespace SaigonBite.Controllers;
 
 public class AdminController : Controller
 {
+    private readonly OrderRepository _orders;
+
+    public AdminController(OrderRepository orders)
+    {
+        _orders = orders;
+    }
+
     private void SetContext(string activePage, string lang)
     {
         ViewBag.Role = UserRole.Admin;
@@ -65,30 +73,24 @@ public class AdminController : Controller
         return View(orders);
     }
 
-    public IActionResult RevenueReport(string lang = "EN")
+    /// <summary>R1 – Revenue by brand category and payment method (FR32, owner: 524K0014).</summary>
+    public async Task<IActionResult> RevenueReport(DateTime? from, DateTime? to, int? hubId, string lang = "EN")
     {
         SetContext("RevenueReport", lang);
-        var vm = new ReportsVm
+        var toDate = (to ?? DateTime.Today).Date;
+        var fromDate = (from ?? toDate.AddDays(-6)).Date;
+
+        ReportsVm vm;
+        if (fromDate > toDate)
         {
-            TotalRevenue = 8_850_000m,
-            ValidOrdersCount = 57,
-            AverageOrderValue = 155_263m,
-            RevenueByCategory = new()
-            {
-                ["Noodles"] = 4_250_000m,
-                ["Rice"] = 2_480_000m,
-                ["Bánh mì"] = 1_190_000m,
-                ["Drinks"] = 930_000m
-            },
-            RevenueByPayment = new()
-            {
-                ["MoMo"] = 3_600_000m,
-                ["VNPay"] = 1_870_000m,
-                ["PayPal"] = 1_450_000m,
-                ["Apple Pay"] = 780_000m,
-                ["COD"] = 1_150_000m
-            }
-        };
+            vm = new ReportsVm { FromDate = fromDate, ToDate = toDate, Error = "The start date must be on or before the end date." };
+        }
+        else
+        {
+            vm = await _orders.GetRevenueReportAsync(fromDate, toDate, hubId);
+        }
+        vm.HubId = hubId;
+        vm.Hubs = await _orders.GetHubsAsync();
         return View(vm);
     }
 

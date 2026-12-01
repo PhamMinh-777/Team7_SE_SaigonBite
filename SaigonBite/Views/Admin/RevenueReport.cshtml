@@ -2,19 +2,35 @@
 @using SaigonBite.Services
 @{
     ViewData["Title"] = "Revenue Report (R1)";
+    var lang = (ViewBag.Lang as string) ?? "EN";
+    var empty = Model.ValidOrdersCount == 0;
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h1 class="h3 mb-1">Revenue Report (R1)</h1>
-        <p class="text-muted small mb-0">Total revenue by brand category and payment method. Cancelled &amp; Failed orders excluded.</p>
+        <p class="text-muted small mb-0">Revenue by brand category and payment method for the selected dates. Cancelled &amp; Failed orders are excluded (FR32).</p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <input type="date" class="form-control form-control-sm" style="width: auto;" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
-        <input type="date" class="form-control form-control-sm" style="width: auto;" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
-        <button class="btn btn-sb-outline btn-sm" onclick="alert('Export CSV')">Export CSV</button>
-    </div>
+    <form method="get" asp-action="RevenueReport" class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="hidden" name="lang" value="@lang" />
+        <input type="date" name="from" class="form-control form-control-sm" style="width: auto;" value="@Model.FromDate.ToString("yyyy-MM-dd")" required />
+        <span class="small text-muted">→</span>
+        <input type="date" name="to" class="form-control form-control-sm" style="width: auto;" value="@Model.ToDate.ToString("yyyy-MM-dd")" required />
+        <select name="hubId" class="form-select form-select-sm" style="width: auto;">
+            <option value="">All hubs</option>
+            @foreach (var h in Model.Hubs)
+            {
+                <option value="@h.Id" selected="@(Model.HubId == h.Id ? "selected" : null)">@h.Name</option>
+            }
+        </select>
+        <button class="btn btn-sb-primary btn-sm" type="submit">Run report</button>
+    </form>
 </div>
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-warning">@Model.Error</div>
+}
 
 <div class="row g-3 mb-4">
     <div class="col-md-4"><div class="sb-kpi-card"><div class="sb-kpi-label">Total Revenue</div><div class="sb-kpi-value">@UiSampleData.FormatVnd(Model.TotalRevenue)</div></div></div>
@@ -22,40 +38,87 @@
     <div class="col-md-4"><div class="sb-kpi-card"><div class="sb-kpi-label">Average Order Value</div><div class="sb-kpi-value">@UiSampleData.FormatVnd(Model.AverageOrderValue)</div></div></div>
 </div>
 
-<div class="row g-4">
-    <div class="col-lg-6">
-        <div class="sb-card p-3 p-md-4 h-100">
-            <h2 class="h5 mb-3">Revenue by Brand Category</h2>
-            <canvas id="catChart" height="170"></canvas>
+@if (empty)
+{
+    <div class="sb-card p-4 text-center text-muted">No valid orders in this period.</div>
+}
+else
+{
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="sb-card p-3 p-md-4 h-100">
+                <h2 class="h5 mb-1">Revenue by Brand Category</h2>
+                <p class="small text-muted">Item revenue (dish price × quantity, before fees and discounts).</p>
+                <canvas id="catChart" height="170"></canvas>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="sb-card p-3 p-md-4 h-100">
+                <h2 class="h5 mb-1">Revenue by Payment Method</h2>
+                <p class="small text-muted">Order totals actually charged (after fees and discounts).</p>
+                <canvas id="payChart" height="170"></canvas>
+            </div>
         </div>
     </div>
-    <div class="col-lg-6">
-        <div class="sb-card p-3 p-md-4 h-100">
-            <h2 class="h5 mb-3">Revenue by Payment Method</h2>
-            <canvas id="payChart" height="170"></canvas>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="sb-card p-3 p-md-4 h-100">
+                <h2 class="h5 mb-3">By Brand</h2>
+                <table class="table table-sm mb-0">
+                    <thead class="table-light small"><tr><th>Brand</th><th class="text-end">Item revenue</th></tr></thead>
+                    <tbody>
+                        @foreach (var kv in Model.RevenueByBrand.OrderByDescending(k => k.Value))
+                        {
+                            <tr><td>@kv.Key</td><td class="text-end">@UiSampleData.FormatVnd(kv.Value)</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="sb-card p-3 p-md-4 h-100">
+                <h2 class="h5 mb-3">By Payment Method</h2>
+                <table class="table table-sm mb-0">
+                    <thead class="table-light small"><tr><th>Method</th><th class="text-end">Revenue</th><th class="text-end">Share</th></tr></thead>
+                    <tbody>
+                        @foreach (var kv in Model.RevenueByPayment.OrderByDescending(k => k.Value))
+                        {
+                            <tr>
+                                <td>@kv.Key</td>
+                                <td class="text-end">@UiSampleData.FormatVnd(kv.Value)</td>
+                                <td class="text-end">@(Model.TotalRevenue == 0 ? "0" : (kv.Value * 100 / Model.TotalRevenue).ToString("0.#"))%</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-</div>
+}
 
 @section Scripts {
+@if (!empty)
+{
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
 if (window.Chart) {
     new Chart(document.getElementById('catChart'), {
         type: 'bar',
         data: {
-            labels: [@Html.Raw(string.Join(",", Model.RevenueByCategory.Keys.Select(k => $"'{k}'")))],
-            datasets: [{ label: 'Revenue (VND)', data: [@string.Join(",", Model.RevenueByCategory.Values)], backgroundColor: '#f97316', borderRadius: 6 }]
+            labels: @Json.Serialize(Model.RevenueByCategory.Keys),
+            datasets: [{ label: 'Revenue (VND)', data: @Json.Serialize(Model.RevenueByCategory.Values), backgroundColor: '#f97316', borderRadius: 6 }]
         },
         options: { plugins: { legend: { display: false } } }
     });
     new Chart(document.getElementById('payChart'), {
         type: 'doughnut',
         data: {
-            labels: [@Html.Raw(string.Join(",", Model.RevenueByPayment.Keys.Select(k => $"'{k}'")))],
-            datasets: [{ data: [@string.Join(",", Model.RevenueByPayment.Values)], backgroundColor: ['#f97316', '#3b82f6', '#0ea5e9', '#1e293b', '#10b981'] }]
+            labels: @Json.Serialize(Model.RevenueByPayment.Keys),
+            datasets: [{ data: @Json.Serialize(Model.RevenueByPayment.Values), backgroundColor: ['#f97316', '#3b82f6', '#0ea5e9', '#1e293b', '#10b981', '#a855f7'] }]
         }
     });
 }
 </script>
+}
 }
