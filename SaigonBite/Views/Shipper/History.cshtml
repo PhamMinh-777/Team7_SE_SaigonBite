@@ -1,36 +1,39 @@
-@model List<SaigonBite.Models.OrderVm>
-@using SaigonBite.Services
+@model List<SaigonBite.Models.Entities.Order>
+@using SaigonBite.Models.Entities
 @{
-    ViewData["Title"] = "Delivery History";
+    var lang = (string?)ViewBag.Lang ?? "EN";
+    string L(string en, string vi) => lang == "VI" ? vi : en;
+    ViewData["Title"] = L("Delivery History", "Lịch sử giao hàng");
+    string Status(string s) => s switch { "READY" => L("Ready", "Sẵn sàng"), "OUT_FOR_DELIVERY" => L("Out for delivery", "Đang giao"), "DELIVERED" => L("Delivered", "Đã giao"), "FAILED" => L("Failed", "Thất bại"), "DRAFT" => L("Draft", "Nháp"), "FINALIZED" => L("Finalized", "Đã chốt"), "PAID" => L("Paid", "Đã thanh toán"), "PENDING" => L("Pending", "Chờ thanh toán"), "REVIEW" => L("Review", "Chờ xem xét"), "PLACED" => L("Placed", "Đã đặt"), "CONFIRMED" => L("Confirmed", "Đã xác nhận"), "PREPARING" => L("Preparing", "Đang chuẩn bị"), _ => s };
+    var logs = (List<OrderStatusHistory>)ViewBag.StatusHistory;
 }
-
-<div class="sb-card p-3 p-md-4">
-    <h1 class="h4 mb-3">Delivery History</h1>
-    <div class="table-responsive">
-        <table class="table align-middle mb-0">
-            <thead class="table-light small">
-                <tr>
-                    <th>Order ID</th>
-                    <th>Customer</th>
-                    <th>Address</th>
-                    <th>Payment</th>
-                    <th>Total</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var o in Model)
-                {
-                    <tr>
-                        <td class="fw-bold">@o.Id</td>
-                        <td>@o.CustomerName</td>
-                        <td class="small">@o.Address</td>
-                        <td class="small">@o.PaymentMethod @(o.CashConfirmed ? "(Cash Confirmed)" : "")</td>
-                        <td class="fw-semibold">@UiSampleData.FormatVnd(o.Pricing.RoundedTotal)</td>
-                        <td><span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span></td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+<link rel="stylesheet" href="~/css/uc3.css" asp-append-version="true" />
+<section class="uc3" data-uc3>
+<header class="uc3-heading"><div><div class="uc3-kicker">SAIGONBITE / UC3</div><h1>@ViewData["Title"]</h1></div><span class="uc3-pill">@L("Delivery operations", "Vận hành giao hàng")</span></header>
+<partial name="_DeliveryMessages" />
+<div class="uc3-metrics">
+<div class="uc3-metric"><span>@L("Completed records", "Đơn đã kết thúc")</span><strong>@(Model.Count)</strong></div>
+<div class="uc3-metric"><span>@L("Delivered", "Giao thành công")</span><strong>@(Model.Count(o => o.Status == "DELIVERED"))</strong></div>
+<div class="uc3-metric"><span>@L("Failed", "Giao thất bại")</span><strong>@(Model.Count(o => o.Status == "FAILED"))</strong></div>
+<div class="uc3-metric"><span>@L("Delivered COD (VND)", "COD đã giao (VND)")</span><strong>@(Model.Where(o => o.Status == "DELIVERED" && o.PaymentMethod == "COD").Sum(o => o.RoundedTotal).ToString("N0"))</strong></div>
 </div>
+<div class="uc3-tools"><div><label class="form-label" for="uc3-search">@L("Search", "Tìm kiếm")</label><input id="uc3-search" data-uc3-search class="form-control" type="search" placeholder="@L("Order code, address or details", "Mã đơn, địa chỉ hoặc nội dung")" /></div><div><label class="form-label" for="uc3-filter">@L("Status", "Trạng thái")</label><select id="uc3-filter" data-uc3-filter class="form-select"><option value="">@L("All statuses", "Tất cả")</option><option value="DELIVERED">@Status("DELIVERED")</option><option value="FAILED">@Status("FAILED")</option></select></div><div class="uc3-result" aria-live="polite"><span data-uc3-count></span> @L("matching records", "kết quả phù hợp")</div></div>
+<div class="uc3-empty" data-uc3-empty hidden>@L("No matching records.", "Không có kết quả phù hợp.")</div>
+
+<div class="row g-3">
+@foreach(var o in Model) {
+var history = logs.Where(h => h.OrderId == o.OrderId).OrderBy(h => h.HistoryId).ToList();
+<div class="col-12" data-uc3-item data-status="@o.Status" data-search="@o.OrderCode @o.Hub.Name @o.DeliveryAddress @o.PaymentMethod @(string.Join(" ", history.Select(h => h.Reason)))">
+<article class="uc3-card"><div class="uc3-card-head"><h2>@o.OrderCode</h2><span class="uc3-status" data-state="@o.Status">@Status(o.Status)</span></div>
+<div class="uc3-route"><div><small>@L("Pickup", "Điểm lấy")</small><strong>@o.Hub.Name</strong></div><div><small>@L("Drop-off", "Điểm giao")</small><strong>@o.DeliveryAddress</strong></div></div>
+<p>@o.PaymentMethod · @o.RoundedTotal.ToString("N0") VND · @Status(o.Payment?.Status ?? "—")</p>
+@if(o.Status == "FAILED") { <p class="uc3-review">@L("Failure reason", "Lý do thất bại"): @(history.LastOrDefault(h => h.ToStatus == "FAILED")?.Reason ?? "—")</p> }
+<details><summary>@L("View status history", "Xem lịch sử trạng thái") (@history.Count)</summary><div class="table-responsive mt-3"><table class="table table-sm align-middle"><thead><tr><th>@L("Time (ICT)", "Thời gian (ICT)")</th><th>@L("Transition", "Trạng thái")</th><th>@L("Actor", "Người xử lý")</th><th>@L("Reason", "Lý do")</th></tr></thead><tbody>
+@foreach(var h in history) { <tr><td>@h.ChangedAt.AddHours(7).ToString("dd/MM/yyyy HH:mm")</td><td>@Status(h.FromStatus ?? "—") → @Status(h.ToStatus)</td><td>@h.ChangedByNavigation.DisplayName</td><td>@h.Reason</td></tr> }
+</tbody></table></div></details></article></div> }
+</div>
+<nav class="uc3-pager" aria-label="@L("Pagination", "Phân trang")" data-uc3-pager hidden><button type="button" class="btn btn-sb-outline" data-uc3-prev>@L("Previous", "Trước")</button><span data-uc3-page aria-live="polite"></span><button type="button" class="btn btn-sb-outline" data-uc3-next>@L("Next", "Sau")</button></nav>
+</section>
+@section Scripts {
+    <script src="~/js/uc3.js" asp-append-version="true"></script>
+}

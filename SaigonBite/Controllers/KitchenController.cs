@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaigonBite.Models;
 using SaigonBite.Services;
 
 namespace SaigonBite.Controllers;
 
+[Authorize(Roles = "KITCHEN")]
 public class KitchenController : Controller
 {
     private void SetContext(string activePage, string lang)

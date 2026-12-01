@@ -1,4 +1,4 @@
-﻿param([string]$ServerInstance = 'localhost\MSSQLSERVER02')
+param([string]$ServerInstance = 'localhost\MSSQLSERVER02')
 $ErrorActionPreference = 'Stop'
 $database = 'SaigonBiteTest_' + [Guid]::NewGuid().ToString('N')
 $settings = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
@@ -18,7 +18,7 @@ function Invoke-Batch([string]$Sql) {
 $created = $false
 try {
     # Skip only the installer's CREATE DATABASE and USE statements.
-    $schema = Get-Content (Join-Path $PSScriptRoot '../SaigonBiteDB_Completed.sql') -Raw -Encoding UTF8
+    $schema = Get-Content (Join-Path $PSScriptRoot '../SaigonBiteDB.sql') -Raw -Encoding UTF8
     $parts = [regex]::Split($schema, '(?im)^USE SaigonBiteDB;\s*\r?\nGO[ \t]*\r?$')
     if ($parts.Count -ne 2) { throw 'Unexpected database selection in installer.' }
     $connection.Open()

@@ -17,15 +17,7 @@
     Saigon<span>Bite</span>
 </a>
 
-<div class="sb-workspace-box">
-    <small>@L("WORKSPACE", "KHÔNG GIAN")</small>
-    <select class="sb-workspace-select" aria-label="Switch Workspace" onchange="if(this.value) window.location.href=this.value;">
-        <option value="@Url.Action("Home", "Customer", new { lang })" selected="@(role == UserRole.Customer ? "selected" : null)">@L("Customer", "Khách hàng")</option>
-        <option value="@Url.Action("Dashboard", "Admin", new { lang })" selected="@(role == UserRole.Admin ? "selected" : null)">@L("System Admin", "Quản trị viên")</option>
-        <option value="@Url.Action("Dashboard", "Kitchen", new { lang })" selected="@(role == UserRole.Kitchen ? "selected" : null)">@L("Kitchen Staff", "Nhân viên bếp")</option>
-        <option value="@Url.Action("Deliveries", "Shipper", new { lang })" selected="@(role == UserRole.Shipper ? "selected" : null)">@L("Shipper", "Tài xế giao hàng")</option>
-    </select>
-</div>
+<div class="sb-workspace-box"><small>@L("WORKSPACE", "KHÔNG GIAN")</small><div class="text-white">@role</div></div>
 
 <nav class="flex-grow-1">
     @if (role == UserRole.Customer)
@@ -78,8 +70,8 @@
             <span>Vouchers</span>
         </a>
         <a class="sb-nav-link @(activePage == "Shippers" ? "active" : "")" asp-controller="Admin" asp-action="Shippers" asp-route-lang="@lang">
-            <span>Shipper Assignment</span>
-            <span class="sb-nav-count">1</span>
+            <span>@L("Shipper Assignment", "Phân công giao hàng")</span>
+            @if (ViewData["UC3Unassigned"] is int count && count > 0) { <span class="sb-nav-count">@count</span> }
         </a>
 
         <div class="sb-nav-label">ANALYTICS</div>
@@ -111,22 +103,29 @@
     }
     else if (role == UserRole.Shipper)
     {
-        <div class="sb-nav-label">DELIVERIES</div>
+        <div class="sb-nav-label">@L("DELIVERIES", "GIAO HÀNG")</div>
         <a class="sb-nav-link @(activePage == "Deliveries" ? "active" : "")" asp-controller="Shipper" asp-action="Deliveries" asp-route-lang="@lang">
-            <span>Assigned Deliveries</span>
-            <span class="sb-nav-count">2</span>
+            <span>@L("Assigned Deliveries", "Đơn được phân công")</span>
         </a>
         <a class="sb-nav-link @(activePage == "Notes" ? "active" : "")" asp-controller="Shipper" asp-action="Notes" asp-route-lang="@lang">
-            <span>Delivery Notes</span>
+            <span>@L("Delivery Notes", "Ghi chú giao hàng")</span>
         </a>
         <a class="sb-nav-link @(activePage == "History" ? "active" : "")" asp-controller="Shipper" asp-action="History" asp-route-lang="@lang">
-            <span>Delivery History</span>
+            <span>@L("Delivery History", "Lịch sử giao hàng")</span>
         </a>
     }
 </nav>
 
 <div class="sb-sidebar-footer">
-    <a class="sb-nav-link" asp-controller="Account" asp-action="Login" asp-route-lang="@lang">
-        <span>@L("Sign in / Switch Account", "Đăng nhập / Đổi tài khoản")</span>
-    </a>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="small text-white mb-2">@User.Identity.Name</div>
+        <form asp-controller="Account" asp-action="Logout" asp-route-lang="@lang" method="post">
+            <button class="btn btn-outline-light btn-sm w-100">@L("Sign out", "Đăng xuất")</button>
+        </form>
+    }
+    else
+    {
+        <a class="sb-nav-link" asp-controller="Account" asp-action="Login" asp-route-lang="@lang">@L("Sign in", "Đăng nhập")</a>
+    }
 </div>

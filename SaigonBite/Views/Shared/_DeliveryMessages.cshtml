@@ -1,0 +1,22 @@
+@{
+    var lang = (string?)ViewBag.Lang ?? "EN";
+    string Translate(string message) => lang != "VI" ? message : message switch
+    {
+        "Saved successfully." => "Lưu thành công.",
+        "Shipper assigned." => "Đã phân công shipper.",
+        "Invalid request." => "Yêu cầu không hợp lệ.",
+        "Order not found." => "Không tìm thấy đơn hàng.",
+        "Order not assigned to this shipper." => "Đơn hàng không thuộc shipper này.",
+        "Invalid order state transition (BR15)." => "Chuyển trạng thái đơn hàng không hợp lệ (BR15).",
+        "COD cash collection must be confirmed (BR14)." => "Phải xác nhận đã thu tiền COD (BR14).",
+        "Assign a shipper first (A-01)." => "Cần phân công shipper trước (A-01).",
+        "Shipper not available." => "Shipper không khả dụng.",
+        "Order must be in Ready state." => "Đơn hàng phải ở trạng thái sẵn sàng.",
+        "Discard existing draft notes before reassignment." => "Cần loại bỏ ghi chú nháp trước khi đổi shipper.",
+        "Select a valid order and shipper." => "Hãy chọn đơn hàng và shipper hợp lệ.",
+        "Note must contain 1-1000 characters." => "Ghi chú phải có từ 1 đến 1000 ký tự.",
+        _ => message
+    };
+}
+@if (TempData["Error"] is string error) { <div class="alert alert-danger" role="alert">@Translate(error)</div> }
+@if (TempData["Success"] is string success) { <div class="alert alert-success" role="status">@Translate(success)</div> }

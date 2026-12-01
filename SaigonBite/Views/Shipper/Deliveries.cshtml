@@ -1,49 +1,49 @@
-@model List<SaigonBite.Models.OrderVm>
-@using SaigonBite.Models
-@using SaigonBite.Services
+@model List<SaigonBite.Models.Entities.Order>
+@using SaigonBite.Models.Entities
 @{
-    ViewData["Title"] = "Assigned Deliveries";
+    var lang = (string?)ViewBag.Lang ?? "EN";
+    string L(string en, string vi) => lang == "VI" ? vi : en;
+    ViewData["Title"] = L("Assigned Deliveries", "Đơn giao được phân công");
+    string Status(string s) => s switch { "READY" => L("Ready", "Sẵn sàng"), "OUT_FOR_DELIVERY" => L("Out for delivery", "Đang giao"), "DELIVERED" => L("Delivered", "Đã giao"), "FAILED" => L("Failed", "Thất bại"), "DRAFT" => L("Draft", "Nháp"), "FINALIZED" => L("Finalized", "Đã chốt"), "PAID" => L("Paid", "Đã thanh toán"), "PENDING" => L("Pending", "Chờ thanh toán"), "REVIEW" => L("Review", "Chờ xem xét"), "PLACED" => L("Placed", "Đã đặt"), "CONFIRMED" => L("Confirmed", "Đã xác nhận"), "PREPARING" => L("Preparing", "Đang chuẩn bị"), _ => s };
+    
 }
-
-<div class="mb-4">
-    <h1 class="h3 mb-1">Assigned Deliveries</h1>
-    <p class="text-muted small mb-0">Pick up Ready orders, confirm COD cash collected before Delivered (BR14), or report Failed delivery (BR15).</p>
+<link rel="stylesheet" href="~/css/uc3.css" asp-append-version="true" />
+<section class="uc3" data-uc3>
+<header class="uc3-heading"><div><div class="uc3-kicker">SAIGONBITE / UC3</div><h1>@ViewData["Title"]</h1></div><span class="uc3-pill">@L("Delivery operations", "Vận hành giao hàng")</span></header>
+<partial name="_DeliveryMessages" />
+<div class="uc3-metrics">
+<div class="uc3-metric"><span>@L("Active orders", "Đơn đang xử lý")</span><strong>@(Model.Count)</strong></div>
+<div class="uc3-metric"><span>@L("Ready for pickup", "Chờ lấy hàng")</span><strong>@(Model.Count(o => o.Status == "READY"))</strong></div>
+<div class="uc3-metric"><span>@L("Out for delivery", "Đang giao")</span><strong>@(Model.Count(o => o.Status == "OUT_FOR_DELIVERY"))</strong></div>
+<div class="uc3-metric"><span>@L("Active COD (VND)", "COD đang xử lý (VND)")</span><strong>@(Model.Where(o => o.PaymentMethod == "COD").Sum(o => o.RoundedTotal).ToString("N0"))</strong></div>
 </div>
+<div class="uc3-tools"><div><label class="form-label" for="uc3-search">@L("Search", "Tìm kiếm")</label><input id="uc3-search" data-uc3-search class="form-control" type="search" placeholder="@L("Order code, address or details", "Mã đơn, địa chỉ hoặc nội dung")" /></div><div><label class="form-label" for="uc3-filter">@L("Status", "Trạng thái")</label><select id="uc3-filter" data-uc3-filter class="form-select"><option value="">@L("All statuses", "Tất cả")</option><option value="READY">@Status("READY")</option><option value="OUT_FOR_DELIVERY">@Status("OUT_FOR_DELIVERY")</option></select></div><div class="uc3-result" aria-live="polite"><span data-uc3-count></span> @L("matching records", "kết quả phù hợp")</div></div>
+<div class="uc3-empty" data-uc3-empty hidden>@L("No matching records.", "Không có kết quả phù hợp.")</div>
 
 <div class="row g-3">
-    @foreach (var o in Model)
-    {
-        <div class="col-12 col-lg-6">
-            <div class="sb-card p-3 p-md-4 h-100">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="h5 fw-bold mb-0">@o.Id</span>
-                    <span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span>
-                </div>
-                <div class="small mb-2">
-                    <strong>Pickup:</strong> @o.HubName<br />
-                    <strong>Drop-off:</strong> @o.Address (@o.DistanceKm km)<br />
-                    <strong>Customer:</strong> @o.CustomerName (@o.EmailOrPhone)<br />
-                    <strong>Payment:</strong> @o.PaymentMethod — <span class="fw-bold">@UiSampleData.FormatVnd(o.Pricing.RoundedTotal)</span>
-                </div>
-                <div class="d-flex flex-wrap gap-2 mt-3 pt-2 border-top">
-                    @if (o.Status == OrderStatus.Ready)
-                    {
-                        <button class="btn btn-sb-primary btn-sm" onclick="alert('Transition: Ready → Out for Delivery (BR15)')">Start Delivery</button>
-                    }
-                    else if (o.Status == OrderStatus.OutForDelivery)
-                    {
-                        @if (o.PaymentMethod == "COD")
-                        {
-                            <div class="form-check me-2 align-self-center">
-                                <input class="form-check-input" type="checkbox" id="cod_@o.Id" />
-                                <label class="form-check-label small fw-semibold" for="cod_@o.Id">Cash collected (BR14)</label>
-                            </div>
-                        }
-                        <button class="btn btn-success btn-sm" onclick="alert('Transition: Out for Delivery → Delivered (BR15)')">Confirm Delivered</button>
-                        <button class="btn btn-outline-danger btn-sm" onclick="alert('Transition: Out for Delivery → Failed (Customer unreachable)')">Report Failed</button>
-                    }
-                </div>
-            </div>
-        </div>
-    }
+@foreach(var o in Model) {
+<div class="col-12 col-xl-6" data-uc3-item data-status="@o.Status" data-search="@o.OrderCode @o.Hub.Name @o.DeliveryAddress @o.Customer.DisplayName @o.PaymentMethod">
+<article class="uc3-card h-100">
+<div class="uc3-card-head"><h2>@o.OrderCode</h2><span class="uc3-status" data-state="@o.Status">@Status(o.Status)</span></div>
+<div class="uc3-route"><div><small>@L("Pickup", "Điểm lấy")</small><strong>@o.Hub.Name</strong></div><div><small>@L("Drop-off", "Điểm giao")</small><strong>@o.DeliveryAddress</strong></div></div>
+<dl class="uc3-details"><div><dt>@L("Customer", "Khách hàng")</dt><dd>@o.Customer.DisplayName</dd></div><div><dt>@L("Payment", "Thanh toán")</dt><dd>@o.PaymentMethod · @o.RoundedTotal.ToString("N0") VND</dd></div><div><dt>@L("Distance", "Khoảng cách")</dt><dd>@o.DistanceKm km</dd></div></dl>
+@if(o.Status == "READY") {
+<form asp-controller="Shipper" asp-action="StartDelivery" asp-route-lang="@lang" asp-antiforgery="true" method="post" data-uc3-submit>
+<input type="hidden" name="orderId" value="@o.OrderId"/><button class="btn btn-sb-primary w-100" type="submit">@L("Start Delivery", "Bắt đầu giao")</button></form>
+} else if(o.Status == "OUT_FOR_DELIVERY") {
+<form asp-controller="Shipper" asp-action="ConfirmDelivered" asp-route-lang="@lang" asp-antiforgery="true" method="post" data-uc3-submit data-confirm="@L("Confirm successful delivery? This cannot be undone.", "Xác nhận đã giao? Không thể hoàn tác.")">
+<input type="hidden" name="orderId" value="@o.OrderId"/>
+@if(o.PaymentMethod == "COD") { <div class="uc3-cod form-check"><input class="form-check-input" type="checkbox" name="codCollected" value="true" id="cash-@o.OrderId"/><label class="form-check-label" for="cash-@o.OrderId">@L("Cash collected", "Đã thu tiền mặt") · @o.RoundedTotal.ToString("N0") VND (BR14)</label></div> }
+<button class="btn btn-success w-100" type="submit">@L("Confirm Delivered", "Xác nhận đã giao")</button></form>
+<details class="uc3-failure mt-3"><summary>@L("Report failed delivery", "Báo giao thất bại")</summary>
+<form asp-controller="Shipper" asp-action="ReportFailed" asp-route-lang="@lang" asp-antiforgery="true" method="post" data-uc3-submit data-confirm="@L("Mark this order as failed? This cannot be undone.", "Đánh dấu giao thất bại? Không thể hoàn tác.")">
+<input type="hidden" name="orderId" value="@o.OrderId"/><label class="form-label mt-3" for="reason-@o.OrderId">@L("Customer unreachable: additional details", "Không liên lạc được khách: thông tin bổ sung")</label>
+<textarea id="reason-@o.OrderId" name="reason" maxlength="278" class="form-control mb-2" rows="2"></textarea><button type="submit" class="btn btn-outline-danger">@L("Report Failed", "Báo giao thất bại")</button></form></details>
+}
+</article></div> }
 </div>
+<nav class="uc3-pager" aria-label="@L("Pagination", "Phân trang")" data-uc3-pager hidden><button type="button" class="btn btn-sb-outline" data-uc3-prev>@L("Previous", "Trước")</button><span data-uc3-page aria-live="polite"></span><button type="button" class="btn btn-sb-outline" data-uc3-next>@L("Next", "Sau")</button></nav>
+</section>
+@section Scripts {
+    <script src="~/js/uc3.js" asp-append-version="true"></script>
+}
