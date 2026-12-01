@@ -1,10 +1,14 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Data.SqlClient;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using SaigonBite.Models;
 using SaigonBite.Services;
 
 namespace SaigonBite.Controllers;
 
-public class AdminController : Controller
+[Authorize(Roles = "ADMIN")]
+public class AdminController(DeliveryService deliveries) : Controller
 {
     private void SetContext(string activePage, string lang)
     {
@@ -57,12 +61,31 @@ public class AdminController : Controller
         return View(UiSampleData.GetVouchers());
     }
 
-    public IActionResult Shippers(string lang = "EN")
+    [HttpGet]
+    public async Task<IActionResult> Shippers(string lang = "EN")
     {
         SetContext("Shippers", lang);
-        ViewBag.Shippers = UiSampleData.GetShippers();
-        var orders = UiSampleData.GetOrders().Where(o => o.Status == OrderStatus.Ready || o.Status == OrderStatus.OutForDelivery).ToList();
-        return View(orders);
+        ViewBag.Shippers = await deliveries.AvailableShippersAsync();
+        ViewBag.FailedHistory = await deliveries.FailedHistoryAsync();
+        return View(await deliveries.AssignmentQueueAsync());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AssignShipper(int orderId, int shipperId, string lang = "EN")
+    {
+        if (!ModelState.IsValid || orderId <= 0 || shipperId <= 0)
+        {
+            TempData["Error"] = "Select a valid order and shipper.";
+            return RedirectToAction(nameof(Shippers), new { lang });
+        }
+        try
+        {
+            int adminId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+            await deliveries.AssignAsync(orderId, shipperId, adminId);
+            TempData["Success"] = "Shipper assigned.";
+        }
+        catch (SqlException ex) when (ex.Number is >= 50000 and <= 51999) { TempData["Error"] = ex.Message; }
+        return RedirectToAction(nameof(Shippers), new { lang });
     }
 
     public IActionResult RevenueReport(string lang = "EN")
