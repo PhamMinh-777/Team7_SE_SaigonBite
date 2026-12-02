@@ -14,12 +14,21 @@
 <div class="row g-3">
     @foreach (var o in Model)
     {
+        var paymentMethod = o.PaymentMethodCode == "VNPAY" ? "VNPAY" : "Cash";
+        var paymentStatus = o.PaymentStatus == "PAID" ? "Paid" : "Unpaid";
         <div class="col-12 col-md-6">
             <div class="sb-card p-3 p-md-4">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="h5 fw-bold mb-0">@o.Id</span>
                     <span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span>
                 </div>
+                @if (o.Status == OrderStatus.Placed)
+                {
+                    <div class="d-flex gap-2 mb-2" aria-label="Payment details">
+                        <span class="badge text-bg-light border">@paymentMethod</span>
+                        <span class="badge @(paymentStatus == "Paid" ? "text-bg-success" : "text-bg-warning")">@paymentStatus</span>
+                    </div>
+                }
                 <div class="small text-muted mb-2">@o.CustomerName · @o.PlacedTime</div>
                 <ul class="small mb-3">
                     @foreach (var item in o.Items)
@@ -30,12 +39,28 @@
                 <div class="d-flex gap-2">
                     @if (o.Status == OrderStatus.Placed)
                     {
-                        <button class="btn btn-sb-primary btn-sm">Confirm Order</button>
-                        <button class="btn btn-outline-danger btn-sm" onclick="prompt('Reason for rejection (BR16):')">Reject</button>
+                        <form asp-action="Transition" method="post" class="d-inline">
+                            <input type="hidden" name="orderId" value="@o.OrderId" />
+                            <input type="hidden" name="status" value="CONFIRMED" />
+                            <input type="hidden" name="fromQueue" value="true" />
+                            <button class="btn btn-sb-primary btn-sm" type="submit">Confirm Order</button>
+                        </form>
+                        <form asp-action="Transition" method="post" class="d-inline-flex gap-1">
+                            <input type="hidden" name="orderId" value="@o.OrderId" />
+                            <input type="hidden" name="status" value="CANCELLED" />
+                            <input type="hidden" name="fromQueue" value="true" />
+                            <input name="reason" class="form-control form-control-sm" maxlength="300" placeholder="Reason" required />
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Reject</button>
+                        </form>
                     }
                     else if (o.Status == OrderStatus.Preparing || o.Status == OrderStatus.Confirmed)
                     {
-                        <button class="btn btn-success btn-sm">Mark Ready</button>
+                        <form asp-action="Transition" method="post" class="d-inline">
+                            <input type="hidden" name="orderId" value="@o.OrderId" />
+                            <input type="hidden" name="status" value="@(o.Status == OrderStatus.Confirmed ? "PREPARING" : "READY")" />
+                            <input type="hidden" name="fromQueue" value="true" />
+                            <button class="btn btn-success btn-sm" type="submit">@(o.Status == OrderStatus.Confirmed ? "Start Preparing" : "Mark Ready")</button>
+                        </form>
                     }
                 </div>
             </div>

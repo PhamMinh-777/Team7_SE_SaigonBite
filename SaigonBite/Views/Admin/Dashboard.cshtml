@@ -123,14 +123,16 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
 const ctx = document.getElementById('adminRevenueChart');
+const revenueLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueLabels));
+const revenueValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.RevenueValues));
 if (ctx && window.Chart) {
     new Chart(ctx, {
         type: 'line',
         data: {
-            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+            labels: revenueLabels,
             datasets: [{
                 label: 'Revenue (VND)',
-                data: [980000, 1240000, 1150000, 1520000, 1480000, 1320000, 1160000],
+                data: revenueValues,
                 borderColor: '#f97316',
                 backgroundColor: 'rgba(249, 115, 22, 0.12)',
                 fill: true,

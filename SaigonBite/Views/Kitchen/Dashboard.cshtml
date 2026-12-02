@@ -3,7 +3,7 @@
 @using SaigonBite.Services
 @{
     ViewData["Title"] = "Kitchen Dashboard";
-    var hub = ViewBag.Hub as HubVm ?? new HubVm { Name = "District 1 Hub", Capacity = 40, ActiveOrders = 27 };
+    var hub = ViewBag.Hub as HubVm ?? new HubVm();
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -35,23 +35,51 @@
             <tbody>
                 @foreach (var o in Model.Where(x => x.Status is OrderStatus.Placed or OrderStatus.Confirmed or OrderStatus.Preparing or OrderStatus.Ready))
                 {
+                    var paymentMethod = o.PaymentMethodCode == "VNPAY" ? "VNPAY" : "Cash";
+                    var paymentStatus = o.PaymentStatus == "PAID" ? "Paid" : "Unpaid";
                     <tr>
                         <td><div class="fw-bold">@o.Id</div><div class="small text-muted">@o.PlacedTime</div></td>
                         <td class="small">@string.Join(", ", o.Items.Select(i => $"{i.Quantity}× {i.Name}"))</td>
-                        <td><span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span></td>
+                        <td>
+                            <span class="@UiSampleData.StatusBadgeClass(o.Status)">@o.Status</span>
+                            @if (o.Status == OrderStatus.Placed)
+                            {
+                                <div class="d-flex gap-2 mt-1" aria-label="Payment details">
+                                    <span class="badge text-bg-light border">@paymentMethod</span>
+                                    <span class="badge @(paymentStatus == "Paid" ? "text-bg-success" : "text-bg-warning")">@paymentStatus</span>
+                                </div>
+                            }
+                        </td>
                         <td class="text-end text-nowrap">
                             @if (o.Status == OrderStatus.Placed)
                             {
-                                <button class="btn btn-sb-primary btn-sm" onclick="alert('Transition: Placed → Confirmed (BR15)')">Confirm</button>
-                                <button class="btn btn-outline-danger btn-sm" onclick="prompt('Reason for rejection (BR16):')">Reject</button>
+                                <form asp-action="Transition" method="post" class="d-inline">
+                                    <input type="hidden" name="orderId" value="@o.OrderId" />
+                                    <input type="hidden" name="status" value="CONFIRMED" />
+                                    <button class="btn btn-sb-primary btn-sm" type="submit">Confirm</button>
+                                </form>
+                                <form asp-action="Transition" method="post" class="d-inline-flex gap-1">
+                                    <input type="hidden" name="orderId" value="@o.OrderId" />
+                                    <input type="hidden" name="status" value="CANCELLED" />
+                                    <input name="reason" class="form-control form-control-sm" maxlength="300" placeholder="Reason" required />
+                                    <button class="btn btn-outline-danger btn-sm" type="submit">Reject</button>
+                                </form>
                             }
                             else if (o.Status == OrderStatus.Confirmed)
                             {
-                                <button class="btn btn-sb-primary btn-sm" onclick="alert('Transition: Confirmed → Preparing (BR15)')">Start Preparing</button>
+                                <form asp-action="Transition" method="post" class="d-inline">
+                                    <input type="hidden" name="orderId" value="@o.OrderId" />
+                                    <input type="hidden" name="status" value="PREPARING" />
+                                    <button class="btn btn-sb-primary btn-sm" type="submit">Start Preparing</button>
+                                </form>
                             }
                             else if (o.Status == OrderStatus.Preparing)
                             {
-                                <button class="btn btn-success btn-sm" onclick="alert('Transition: Preparing → Ready (BR15)')">Mark Ready</button>
+                                <form asp-action="Transition" method="post" class="d-inline">
+                                    <input type="hidden" name="orderId" value="@o.OrderId" />
+                                    <input type="hidden" name="status" value="READY" />
+                                    <button class="btn btn-success btn-sm" type="submit">Mark Ready</button>
+                                </form>
                             }
                             else
                             {

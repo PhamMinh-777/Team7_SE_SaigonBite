@@ -1,6 +1,8 @@
 @model List<SaigonBite.Models.Entities.Order>
 @using SaigonBite.Models.Entities
 @{
+    string PaymentMethod(string method) => method == "VNPAY" ? "VNPAY" : "Cash";
+    string PaymentState(string? state) => state == "PAID" ? "Paid" : "Unpaid";
     var lang = (string?)ViewBag.Lang ?? "EN";
     string L(string en, string vi) => lang == "VI" ? vi : en;
     ViewData["Title"] = L("Assigned Deliveries", "Đơn giao được phân công");
@@ -20,13 +22,14 @@
 <div class="uc3-tools"><div><label class="form-label" for="uc3-search">@L("Search", "Tìm kiếm")</label><input id="uc3-search" data-uc3-search class="form-control" type="search" placeholder="@L("Order code, address or details", "Mã đơn, địa chỉ hoặc nội dung")" /></div><div><label class="form-label" for="uc3-filter">@L("Status", "Trạng thái")</label><select id="uc3-filter" data-uc3-filter class="form-select"><option value="">@L("All statuses", "Tất cả")</option><option value="READY">@Status("READY")</option><option value="OUT_FOR_DELIVERY">@Status("OUT_FOR_DELIVERY")</option></select></div><div class="uc3-result" aria-live="polite"><span data-uc3-count></span> @L("matching records", "kết quả phù hợp")</div></div>
 <div class="uc3-empty" data-uc3-empty hidden>@L("No matching records.", "Không có kết quả phù hợp.")</div>
 
+@if (Model.Count == 0) { <div class="uc3-empty">@L("No orders are assigned to this account yet. Ask Admin to assign a Ready order from Shipper Assignment.", "Tài khoản chưa được giao đơn. Hãy nhờ Admin phân công đơn Ready trong Shipper Assignment.")</div> }
 <div class="row g-3">
 @foreach(var o in Model) {
-<div class="col-12 col-xl-6" data-uc3-item data-status="@o.Status" data-search="@o.OrderCode @o.Hub.Name @o.DeliveryAddress @o.Customer.DisplayName @o.PaymentMethod">
+<div class="col-12 col-xl-6" data-uc3-item data-status="@o.Status" data-search="@o.OrderCode @o.Hub.Name @o.DeliveryAddress @o.Customer.DisplayName @PaymentMethod(o.PaymentMethod)">
 <article class="uc3-card h-100">
 <div class="uc3-card-head"><h2>@o.OrderCode</h2><span class="uc3-status" data-state="@o.Status">@Status(o.Status)</span></div>
 <div class="uc3-route"><div><small>@L("Pickup", "Điểm lấy")</small><strong>@o.Hub.Name</strong></div><div><small>@L("Drop-off", "Điểm giao")</small><strong>@o.DeliveryAddress</strong></div></div>
-<dl class="uc3-details"><div><dt>@L("Customer", "Khách hàng")</dt><dd>@o.Customer.DisplayName</dd></div><div><dt>@L("Payment", "Thanh toán")</dt><dd>@o.PaymentMethod · @o.RoundedTotal.ToString("N0") VND</dd></div><div><dt>@L("Distance", "Khoảng cách")</dt><dd>@o.DistanceKm km</dd></div></dl>
+<dl class="uc3-details"><div><dt>@L("Customer", "Khách hàng")</dt><dd>@o.Customer.DisplayName</dd></div><div><dt>@L("Payment", "Thanh toán")</dt><dd>@PaymentMethod(o.PaymentMethod) · @PaymentState(o.Payment?.Status) · @o.RoundedTotal.ToString("N0") VND</dd></div><div><dt>@L("Distance", "Khoảng cách")</dt><dd>@o.DistanceKm km</dd></div></dl>
 @if(o.Status == "READY") {
 <form asp-controller="Shipper" asp-action="StartDelivery" asp-route-lang="@lang" asp-antiforgery="true" method="post" data-uc3-submit>
 <input type="hidden" name="orderId" value="@o.OrderId"/><button class="btn btn-sb-primary w-100" type="submit">@L("Start Delivery", "Bắt đầu giao")</button></form>

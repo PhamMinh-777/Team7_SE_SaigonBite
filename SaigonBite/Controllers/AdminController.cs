@@ -4,6 +4,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using SaigonBite.Data;
 using SaigonBite.Models;
 using SaigonBite.Services;
 using SaigonBite.Services.Orders;
@@ -12,10 +13,11 @@ namespace SaigonBite.Controllers;
 
 [Authorize(Roles = "ADMIN")]
 public class AdminController(DeliveryService deliveries, OrderRepository orders, BrandService brands,
-    MenuService menu, ReportService reports) : Controller
+    MenuService menu, ReportService reports, SaigonBiteDbContext db) : Controller
 {
     // UC1 / R1 revenue report
     private readonly OrderRepository _orders = orders;
+    private readonly SaigonBiteDbContext _db = db;
 
     private void SetContext(string activePage, string lang)
     {
@@ -24,20 +26,77 @@ public class AdminController(DeliveryService deliveries, OrderRepository orders,
         ViewBag.Lang = lang;
     }
 
-    public IActionResult Dashboard(string lang = "EN")
+    public async Task<IActionResult> Dashboard(string lang = "EN")
     {
         SetContext("Dashboard", lang);
-        var hubs = UiSampleData.GetHubs();
-        var orders = UiSampleData.GetOrders();
+        var hubs = await _orders.GetHubsAsync();
+        var today = DateTime.Today;
+        var revenueReport = await _orders.GetRevenueReportAsync(today.AddDays(-6), today, null);
+        var recentOrders = await _db.Orders.AsNoTracking()
+            .OrderByDescending(o => o.CreatedAt)
+            .Take(10)
+            .Select(o => new
+            {
+                o.OrderId,
+                o.OrderCode,
+                CustomerName = o.Customer.DisplayName,
+                CustomerRole = o.Customer.UserRole,
+                o.HubId,
+                HubName = o.Hub.Name,
+                o.Status,
+                o.PaymentMethod,
+                PaymentName = o.PaymentMethodNavigation.DisplayName,
+                PaymentStatus = o.Payment == null ? "" : o.Payment.Status,
+                o.RoundedTotal,
+                o.SubtotalAmount,
+                o.QuietDiscount,
+                o.VoucherDiscount,
+                o.DeliveryFee,
+                o.RushSurcharge,
+                o.RainSurcharge,
+                o.FreeDeliveryThresholdSnapshot,
+                o.CreatedAt
+            })
+            .ToListAsync();
+        var chartDays = Enumerable.Range(0, 7).Select(i => today.AddDays(i - 6)).ToList();
         var vm = new AdminDashboardVm
         {
-            TotalRevenue = 8_850_000m,
-            TotalOrders = 57,
-            ActiveDeliveries = orders.Count(o => o.Status == OrderStatus.OutForDelivery),
-            ActiveHubs = hubs.Count(h => h.IsActive),
-            TotalHubs = hubs.Count,
+            TotalRevenue = await _db.Orders.AsNoTracking()
+                .Where(o => o.Status != "CANCELLED" && o.Status != "FAILED")
+                .Select(o => (decimal?)o.RoundedTotal).SumAsync() ?? 0m,
+            TotalOrders = await _db.Orders.CountAsync(),
+            ActiveDeliveries = await _db.Orders.CountAsync(o => o.Status == "OUT_FOR_DELIVERY"),
+            ActiveHubs = hubs.Count,
+            TotalHubs = await _db.Hubs.CountAsync(),
             Hubs = hubs,
-            RecentOrders = orders
+            RevenueLabels = chartDays.Select(d => d.ToString("dd/MM")).ToList(),
+            RevenueValues = chartDays.Select(d => revenueReport.DailyRevenue.GetValueOrDefault(d.ToString("dd/MM"))).ToList(),
+            RecentOrders = recentOrders.Select(o => new OrderVm
+            {
+                OrderId = o.OrderId,
+                Id = o.OrderCode,
+                CustomerName = o.CustomerName,
+                CustomerType = o.CustomerRole == "TOURIST" ? "Tourist" : "Local",
+                HubId = o.HubId,
+                HubName = o.HubName,
+                Status = OrderRepository.ParseStatus(o.Status),
+                PaymentMethod = o.PaymentName,
+                PaymentMethodCode = o.PaymentMethod,
+                PaymentStatus = o.PaymentStatus,
+                PlacedTime = o.CreatedAt.AddHours(7).ToString("HH:mm"),
+                PlacedDate = o.CreatedAt.AddHours(7).ToString("yyyy-MM-dd"),
+                Pricing = new PriceBreakdownVm
+                {
+                    SubtotalS = o.SubtotalAmount,
+                    QuietDiscountQ = o.QuietDiscount,
+                    VoucherDiscountV = o.VoucherDiscount,
+                    DeliveryFeeD = o.DeliveryFee,
+                    RushHourR = o.RushSurcharge,
+                    RainSurchargeR2 = o.RainSurcharge,
+                    RoundedTotal = o.RoundedTotal,
+                    FreeDeliveryApplied = o.SubtotalAmount >= o.FreeDeliveryThresholdSnapshot
+                }
+            }).ToList()
         };
         return View(vm);
     }

@@ -217,6 +217,8 @@ public class AdminDashboardVm
     public int TotalHubs { get; set; }
     public List<HubVm> Hubs { get; set; } = new();
     public List<OrderVm> RecentOrders { get; set; } = new();
+    public List<string> RevenueLabels { get; set; } = new();
+    public List<decimal> RevenueValues { get; set; } = new();
 }
 
 public class ReportsVm
