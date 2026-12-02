@@ -207,6 +207,7 @@ public partial class SaigonBiteDbContext : DbContext
             entity.ToTable(tb => tb.HasTrigger("tr_KitchenStaffProfiles_Role"));
 
             entity.Property(e => e.UserId).ValueGeneratedNever();
+            entity.Property(e => e.Phone).HasMaxLength(15).IsUnicode(false);
 
             entity.HasOne(d => d.Hub).WithMany(p => p.KitchenStaffProfiles)
                 .HasForeignKey(d => d.HubId)

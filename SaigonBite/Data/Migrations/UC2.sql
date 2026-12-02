@@ -15,6 +15,8 @@ BEGIN
     -- Use the earliest audit information available in the original schema.
     EXEC(N'UPDATE dbo.MenuItems SET CreatedAt=UpdatedAt');
 END;
+IF COL_LENGTH('dbo.KitchenStaffProfiles','Phone') IS NULL
+    ALTER TABLE dbo.KitchenStaffProfiles ADD Phone VARCHAR(15) NULL;
 GO
 CREATE OR ALTER PROCEDURE dbo.usp_PlaceOrder
     @CustomerId    INT,

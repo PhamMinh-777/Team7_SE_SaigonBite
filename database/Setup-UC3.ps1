@@ -1,4 +1,9 @@
-param([string]$ServerInstance = '.\MSSQLSERVER02', [switch]$TestsOnly)
+param(
+    [string]$ServerInstance = '.\MSSQLSERVER02',
+    [string]$TargetDatabase = 'SaigonBiteDB',
+    [switch]$CreateIsolatedDemo,
+    [switch]$TestsOnly
+)
 $ErrorActionPreference = 'Stop'
 $cs = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
 $cs['Data Source'] = $ServerInstance
@@ -20,16 +25,40 @@ function Run-SqlFile([string]$Name) {
 }
 try {
     $conn.Open()
-    if ($TestsOnly) {
-        $conn.ChangeDatabase('SaigonBiteUC3Dev')
-        Run-SqlFile 'UC3_Tests.sql'
-        Write-Host 'PASS: UC3 SQL assertions' -ForegroundColor Green
-    } else {
+    if ($CreateIsolatedDemo) {
+        if ($TestsOnly) { throw '-TestsOnly cannot be combined with -CreateIsolatedDemo.' }
         Run-SqlFile 'UC3_CreateDevDB.sql'
         $conn.ChangeDatabase('SaigonBiteUC3Dev')
         Run-SqlFile 'UC3_Patch.sql'
         Run-SqlFile '../SaigonBite/Data/Migrations/UC2.sql'
         Run-SqlFile 'UC3_SeedDemo.sql'
-        Write-Host 'PASS: UC3 isolated database, procedures and demo data' -ForegroundColor Green
+        Write-Host 'PASS: isolated UC3 demo database, procedures and demo data' -ForegroundColor Green
+    } elseif ($TestsOnly) {
+        if ($TargetDatabase -ne 'SaigonBiteUC3Dev') {
+            throw "-TestsOnly is restricted to SaigonBiteUC3Dev; refusing to add test orders to '$TargetDatabase'."
+        }
+        $check = $conn.CreateCommand()
+        try {
+            $check.CommandText = 'SELECT DB_ID(@name)'
+            [void]$check.Parameters.AddWithValue('@name', $TargetDatabase)
+            if ($null -eq $check.ExecuteScalar()) { throw "Database '$TargetDatabase' does not exist." }
+        } finally { $check.Dispose() }
+        $conn.ChangeDatabase($TargetDatabase)
+        Run-SqlFile 'UC3_Tests.sql'
+        Write-Host 'PASS: UC3 SQL assertions' -ForegroundColor Green
+    } else {
+        if ([string]::IsNullOrWhiteSpace($TargetDatabase) -or $TargetDatabase -eq 'master') {
+            throw 'Set -TargetDatabase to the existing SaigonBite application database.'
+        }
+        $check = $conn.CreateCommand()
+        try {
+            $check.CommandText = 'SELECT DB_ID(@name)'
+            [void]$check.Parameters.AddWithValue('@name', $TargetDatabase)
+            if ($null -eq $check.ExecuteScalar()) { throw "Database '$TargetDatabase' does not exist; no database was created." }
+        } finally { $check.Dispose() }
+        $conn.ChangeDatabase($TargetDatabase)
+        Run-SqlFile 'UC3_Patch.sql'
+        Run-SqlFile '../SaigonBite/Data/Migrations/UC2.sql'
+        Write-Host "PASS: UC3 procedures and UC2 schema updates applied to '$TargetDatabase'. Existing data was not seeded." -ForegroundColor Green
     }
 } finally { $conn.Dispose() }

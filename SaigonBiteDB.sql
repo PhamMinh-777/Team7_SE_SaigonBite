@@ -136,7 +136,8 @@ CREATE TABLE dbo.ShipperProfiles (
 
 CREATE TABLE dbo.KitchenStaffProfiles (
     UserId INT PRIMARY KEY REFERENCES dbo.Users(UserId),
-    HubId  INT NOT NULL            -- FK added after the Hubs table is created
+    HubId  INT NOT NULL,           -- FK added after the Hubs table is created
+    Phone  VARCHAR(15) NULL
 );
 GO
 
