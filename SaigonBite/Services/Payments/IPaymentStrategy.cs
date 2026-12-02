@@ -8,7 +8,7 @@ public enum CustomerType
 }
 
 /// <summary>Result of a simulated payment-gateway call.</summary>
-public sealed record PaymentResult(bool Success, string Message, string? GatewayRef = null);
+public sealed record PaymentResult(bool Success, string Message, string? GatewayRef = null, string? RedirectUrl = null);
 
 /// <summary>
 /// Strategy pattern for payment methods (NFR2, CRC "PaymentStrategyFactory").

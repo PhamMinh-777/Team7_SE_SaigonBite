@@ -107,6 +107,7 @@ public class CustomerController : Controller
         try
         {
             var (order, payment) = await _orders.PlaceOrderAsync(form);
+            if (payment.RedirectUrl != null) return Redirect(payment.RedirectUrl);
             Flash(UiSampleData.T($"Order {order.OrderCode} placed. {payment.Message}",
                                  $"Đã đặt đơn {order.OrderCode}. {payment.Message}", lang));
             return RedirectToAction(nameof(Tracking), new { id = order.OrderId, lang });

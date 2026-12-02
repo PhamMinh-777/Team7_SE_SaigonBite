@@ -91,13 +91,13 @@ BEGIN
         SET @load = dbo.fn_HubLoadPercent(@HubId);
         IF @load >= @blockLoad THROW 50009, 'Hub is overloaded – choose another hub (BR8).', 1;
 
-        -- BR3 + BR6: delivery fee
+        -- BR3 + BR6: delivery fee (0 for first 2 km, 8,000/km for 2-4 km, 7,000/km for 4-8 km)
         DECLARE @baseFee DECIMAL(12,0), @fee DECIMAL(12,0);
-        IF (SELECT COUNT(*) FROM dbo.DeliveryFeeBands WITH (HOLDLOCK)
-            WHERE @DistanceKm > MinKm AND @DistanceKm <= MaxKm) <> 1
-            THROW 50015, 'Missing or overlapping delivery fee bands.', 1;
-        SELECT @baseFee=Fee FROM dbo.DeliveryFeeBands WITH (HOLDLOCK)
-            WHERE @DistanceKm > MinKm AND @DistanceKm <= MaxKm;
+        SET @baseFee = CASE
+            WHEN @DistanceKm <= 2 THEN 0
+            WHEN @DistanceKm <= 4 THEN CAST(ROUND((@DistanceKm - 2) * 8000, 0) AS DECIMAL(12,0))
+            ELSE CAST(ROUND(2 * 8000 + (@DistanceKm - 4) * 7000, 0) AS DECIMAL(12,0))
+        END;
         DECLARE @rushRate DECIMAL(5,4) = dbo.fn_RushRate(CAST(@now AS TIME));
         DECLARE @heavyRain BIT = (SELECT HeavyRainFlag FROM dbo.Hubs WHERE HubId=@HubId);
         DECLARE @rain DECIMAL(12,0) = CASE WHEN @heavyRain=1

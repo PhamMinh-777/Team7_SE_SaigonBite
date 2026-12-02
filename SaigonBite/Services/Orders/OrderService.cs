@@ -141,10 +141,11 @@ public class OrderService
             var preview = await _repo.PreviewAsync(draft);
             var limitError = strategy.ValidateAmount(preview.RoundedTotal);               // BR14
             if (limitError != null)
-                throw new OrderRuleException(limitError, "COD chỉ áp dụng cho đơn tối đa 1.000.000 ₫ (BR14).");
+                throw new OrderRuleException(limitError, strategy.Code == "VNPAY" ? "VNPAY hiện không khả dụng cho đơn hàng này." : "COD chỉ áp dụng cho đơn tối đa 1.000.000 ₫ (BR14).");
 
-            var placed = await _repo.PlaceAsync(draft);
-            var payment = strategy.Charge(placed.OrderCode, placed.Pricing.RoundedTotal);
+            var reference = strategy.Code == "VNPAY" ? Guid.NewGuid().ToString("N") : null;
+            var placed = await _repo.PlaceAsync(draft, reference);
+            var payment = strategy.Charge(reference ?? placed.OrderCode, placed.Pricing.RoundedTotal);
             _cart.Clear();
             _log.LogInformation("Order {Code} placed by customer {Customer}: {Total} VND via {Method}",
                 placed.OrderCode, customer.UserId, placed.Pricing.RoundedTotal, strategy.Code);

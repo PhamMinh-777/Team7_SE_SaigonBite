@@ -126,11 +126,11 @@
                                 </span>
                                 @if (disabled)
                                 {
-                                    <span class="sb-badge sb-badge-danger">@L("Max 1,000,000 ₫ (BR14)", "Tối đa 1.000.000 ₫ (BR14)")</span>
+                                    <span class="sb-badge sb-badge-danger">@(opt.Code == "VNPAY" ? L("Unavailable", "Chưa khả dụng") : L("Max 1,000,000 ₫ (BR14)", "Tối đa 1.000.000 ₫ (BR14)"))</span>
                                 }
                                 else if (opt.IsOnline)
                                 {
-                                    <span class="sb-badge sb-badge-info">@L("Online · simulated", "Online · mô phỏng")</span>
+                                    <span class="sb-badge sb-badge-info">@(opt.Code == "VNPAY" ? L("VNPAY gateway", "Cổng VNPAY") : L("Online · simulated", "Online · mô phỏng"))</span>
                                 }
                                 else
                                 {
@@ -199,7 +199,7 @@
                 </div>
             }
 
-            <form method="post" asp-action="PlaceOrder" onsubmit="return copyCheckoutFields(this);">
+            <form method="post" asp-action="PlaceOrder" asp-route-lang="@lang" onsubmit="return copyCheckoutFields(this);">
                 <input type="hidden" name="lang" value="@lang" />
                 <input type="hidden" name="DeliveryAddress" />
                 <input type="hidden" name="DistanceKm" />

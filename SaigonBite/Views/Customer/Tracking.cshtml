@@ -32,7 +32,7 @@
             @if (Model.CanCancel)
             {
                 <form method="post" asp-action="CancelOrder" class="d-flex gap-1 m-0"
-                      onsubmit="return confirm('@L("Cancel this order? Online payments are refunded 100%.", "Hủy đơn này? Thanh toán online sẽ được hoàn 100%.")');">
+                      onsubmit="return confirm('@L("Cancel this order?", "Hủy đơn này?")');">
                     <input type="hidden" name="id" value="@Model.OrderId" />
                     <input type="hidden" name="lang" value="@lang" />
                     <input type="text" name="reason" maxlength="300" class="form-control form-control-sm" style="width: 180px;"

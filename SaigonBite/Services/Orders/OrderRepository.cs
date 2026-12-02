@@ -58,6 +58,41 @@ public class OrderRepository
         return hubs;
     }
 
+    public Task<HubVm?> GetKitchenHubAsync(int kitchenUserId) => _db.KitchenStaffProfiles.AsNoTracking()
+        .Where(k => k.UserId == kitchenUserId)
+        .Select(k => new HubVm
+        {
+            Id = k.HubId,
+            Name = k.Hub.Name,
+            Address = k.Hub.Address,
+            Capacity = k.Hub.KitchenCapacity,
+            IsActive = k.Hub.IsActive,
+            RainFlag = k.Hub.HeavyRainFlag,
+            ActiveOrders = k.Hub.Orders.Count(o => o.Status == "CONFIRMED" || o.Status == "PREPARING")
+        })
+        .SingleOrDefaultAsync();
+
+    public async Task<List<OrderVm>> GetKitchenOrdersAsync(int kitchenUserId)
+    {
+        var hubId = await _db.KitchenStaffProfiles.AsNoTracking()
+            .Where(k => k.UserId == kitchenUserId)
+            .Select(k => (int?)k.HubId)
+            .SingleOrDefaultAsync();
+        if (hubId is null) return new List<OrderVm>();
+
+        var ids = await _db.Orders.AsNoTracking()
+            .Where(o => o.HubId == hubId &&
+                (o.Status == "PLACED" || o.Status == "CONFIRMED" || o.Status == "PREPARING" || o.Status == "READY"))
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => o.OrderId)
+            .ToListAsync();
+        return await LoadOrdersAsync(ids);
+    }
+
+    public Task KitchenTransitionAsync(int orderId, int kitchenUserId, string status, string? reason) =>
+        _db.Database.ExecuteSqlInterpolatedAsync(
+            $"EXEC dbo.usp_ChangeOrderStatus @OrderId={orderId}, @NewStatus={status}, @ActorId={kitchenUserId}, @Reason={reason}, @CodCollected={false}");
+
     /// <summary>FR1: brands and dishes served by a hub (active brand, active item, brand assigned to hub).</summary>
     public async Task<(List<BrandVm> Brands, List<FoodVm> Foods)> GetMenuAsync(int hubId)
     {
@@ -283,9 +318,11 @@ public class OrderRepository
     }
 
     /// <summary>FR2–FR7: create the order in one transaction (usp_PlaceOrder).</summary>
-    public async Task<PlacedOrder> PlaceAsync(OrderDraft draft)
+    public async Task<PlacedOrder> PlaceAsync(OrderDraft draft, string? vnPayReference = null)
     {
-        await using var cmd = await CreateProcAsync("dbo.usp_PlaceOrder");
+        await using var cmd = await CreateProcAsync(vnPayReference == null ? "dbo.usp_PlaceOrder" : "dbo.usp_PlaceVnPayOrder");
+        if (vnPayReference != null)
+            cmd.Parameters.Add(new SqlParameter("@TxnRef", SqlDbType.Char, 32) { Value = vnPayReference });
         AddDraftParameters(cmd, draft);
         var orderId = new SqlParameter("@OrderId", SqlDbType.Int) { Direction = ParameterDirection.Output };
         cmd.Parameters.Add(orderId);
@@ -296,6 +333,8 @@ public class OrderRepository
         var id = reader.GetInt32(reader.GetOrdinal("OrderId"));
         var code = reader.GetString(reader.GetOrdinal("OrderCode"));
         var pricing = ReadBreakdown(reader);
+        // Consume the batch so the enclosing VNPAY transaction commits before redirect.
+        await reader.NextResultAsync();
         return new PlacedOrder(id, code, pricing);
     }
 

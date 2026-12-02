@@ -39,6 +39,7 @@ public class OrderRuleException : Exception
         50016 => new("Pricing configuration is invalid. Please contact the admin.", "Cấu hình giá bị lỗi. Vui lòng liên hệ quản trị viên.", ex),
         50020 or 50030 => new("Order not found.", "Không tìm thấy đơn hàng.", ex),
         50021 => new("Items can only be edited while the order is Placed (FR9).", "Chỉ sửa món được khi đơn còn ở trạng thái Đã đặt (FR9).", ex),
+        50111 => new("VNPAY requires the original total and confirmed payment before fulfillment.", "VNPAY yêu cầu giữ nguyên tổng tiền và xác nhận thanh toán trước khi xử lý đơn.", ex),
         50031 => new("Account not found.", "Không tìm thấy tài khoản.", ex),
         50032 => new("This order does not belong to you.", "Đơn hàng này không thuộc về bạn.", ex),
         50034 => new("This order can no longer be cancelled (BR15/BR16).", "Đơn hàng này không thể hủy nữa (BR15/BR16).", ex),

@@ -49,11 +49,27 @@ public sealed class MomoPaymentStrategy : OnlinePaymentStrategy
 }
 
 /// <summary>VNPay – Local Customers only (BR13).</summary>
-public sealed class VnPayPaymentStrategy : OnlinePaymentStrategy
+public sealed class VnPayPaymentStrategy(VnPayGateway gateway, IHttpContextAccessor http) : IPaymentStrategy
 {
-    public override string Code => "VNPAY";
-    public override string DisplayName => "VNPay";
-    public override bool IsAllowedFor(CustomerType customerType) => customerType == CustomerType.Local;
+    public string Code => "VNPAY";
+    public string DisplayName => "VNPAY";
+    public bool IsOnline => true;
+    public bool IsAllowedFor(CustomerType type) => type == CustomerType.Local;
+    public string? ValidateAmount(decimal amount) => !gateway.IsConfigured ? "VNPAY is unavailable."
+        : amount <= 0 ? "Amount must be positive." : null;
+
+    public PaymentResult Charge(string reference, decimal amount)
+    {
+        var ctx = http.HttpContext!;
+        var ip = ctx.Connection.RemoteIpAddress;
+        var address = ip?.IsIPv4MappedToIPv6 == true ? ip.MapToIPv4().ToString() : ip?.ToString();
+        var lang = ctx.Request.Query["lang"].ToString();
+        var url = gateway.PaymentUrl(reference, amount, address ?? "127.0.0.1", lang);
+        return new PaymentResult(true, "Awaiting VNPAY confirmation.", RedirectUrl: url);
+    }
+
+    public PaymentResult Refund(string orderCode, decimal amount) =>
+        new(true, "VNPAY: any collected payment requires merchant refund review.");
 }
 
 /// <summary>Apple Pay – Foreign Tourists only (BR13).</summary>

@@ -50,6 +50,11 @@
                 <a class="btn btn-sb-outline btn-sm" href="?lang=@otherLang" title="Switch language">
                     @(lang == "VI" ? "VI → EN" : "EN → VI")
                 </a>
+                @if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a class="btn btn-sb-outline btn-sm" asp-controller="Account" asp-action="Login" asp-route-lang="@lang">@L("Sign in", "Đăng nhập")</a>
+                    <a class="btn btn-sb-primary btn-sm" asp-controller="Account" asp-action="Register" asp-route-lang="@lang">@L("Sign up", "Đăng ký")</a>
+                }
                 @if (role == UserRole.Customer)
                 {
                     <a class="btn btn-sb-primary btn-sm" asp-controller="Customer" asp-action="Checkout" asp-route-lang="@lang">

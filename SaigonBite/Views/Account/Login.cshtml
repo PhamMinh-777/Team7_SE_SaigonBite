@@ -1,13 +1,66 @@
-@{ Layout = null; var lang = (string?)ViewBag.Lang ?? "EN"; string L(string en,string vi) => lang == "VI" ? vi : en; }
-<!DOCTYPE html><html lang="@(lang == "VI" ? "vi" : "en")"><head>
-<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SaigonBite - Sign in</title><link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" /><link rel="stylesheet" href="~/css/saigonbite.css" />
-</head><body class="bg-light"><main class="container py-5"><div class="sb-card p-4 mx-auto" style="max-width:460px">
-<a asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" asp-route-lang="@(lang == "VI" ? "EN" : "VI")">EN / VI</a><h1 class="h3 mt-3">SaigonBite</h1><p>@L("Sign in to your workspace", "Đăng nhập vào hệ thống")</p>
-<form asp-controller="Account" asp-action="Login" method="post" asp-route-lang="@lang">
-<input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
-<div asp-validation-summary="All" class="text-danger"></div>
-<label class="form-label" for="loginName">@L("Login name", "Tên đăng nhập")</label><input class="form-control mb-3" id="loginName" name="loginName" required maxlength="100" autocomplete="username" />
-<label class="form-label" for="password">@L("Password", "Mật khẩu")</label><input class="form-control mb-3" id="password" name="password" type="password" required maxlength="256" autocomplete="current-password" />
-<button class="btn btn-sb-primary w-100">@L("Sign in", "Đăng nhập")</button></form>
-</div></main></body></html>
+﻿@{
+    Layout = null;
+    var lang = (string?)ViewBag.Lang ?? "EN";
+    string L(string en, string vi) => lang == "VI" ? vi : en;
+}
+<!DOCTYPE html>
+<html lang="@L("en", "vi")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@L("Sign in", "Đăng nhập") · SaigonBite</title>
+    <link rel="icon" href="~/favicon.png" />
+    <link rel="stylesheet" href="~/css/saigonbite.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/login.css" asp-append-version="true" />
+</head>
+<body>
+<main class="auth-page">
+    <aside class="auth-visual">
+        <div class="logo" aria-label="SaigonBite">
+            <span class="logo-icon"><svg width="25" height="25" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M18 3c-3 3-4 6-4 9h5M19 3v18" /></svg></span>
+            Saigon<span>Bite</span><sup>®</sup>
+        </div>
+        <div class="auth-copy">
+            <span class="eyebrow">@L("Many kitchens. One community.", "Nhiều gian bếp. Một cộng đồng.")</span>
+            <h2>@L("The heart of Saigon.", "Hương vị Sài Gòn.")<br />@L("In every bite.", "Trong từng miếng ăn.")</h2>
+            <p>@L("Good food brings us together.", "Món ngon gắn kết chúng ta.")<br />@L("Welcome to your connected kitchen community.", "Chào mừng bạn đến với cộng đồng bếp SaigonBite.")</p>
+        </div>
+        <img src="~/images/pho.jpg" alt="@L("A bowl of Vietnamese pho", "Một tô phở Việt Nam")" />
+        <span class="auth-photo-caption">@L("Freshly made. Locally loved.", "Nấu mới mỗi ngày. Đậm vị thân quen.")</span>
+    </aside>
+    <section class="auth-form-area" aria-labelledby="login-title">
+        <div class="auth-top">
+            <a class="text-link" asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" asp-route-lang="@L("VI", "EN")" aria-label="@L("Switch to Vietnamese", "Chuyển sang tiếng Anh")">
+                <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>@L("English", "Tiếng Việt")
+            </a>
+            <a class="text-link" asp-controller="Customer" asp-action="Home" asp-route-lang="@lang">@L("Browse menu", "Xem thực đơn") <span aria-hidden="true">→</span></a>
+        </div>
+        <form class="auth-form" asp-controller="Account" asp-action="Login" asp-route-lang="@lang" method="post">
+            <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+            <span class="eyebrow">@L("Welcome to SaigonBite", "Chào mừng đến với SaigonBite")</span>
+            <h1 id="login-title">@L("Good to see you again.", "Chào mừng trở lại.")</h1>
+            <p>@L("Sign in to your workspace. Something good is cooking.", "Đăng nhập vào không gian của bạn. Bếp đang lên món!")</p>
+            <nav class="auth-tabs" aria-label="@L("Account", "Tài khoản")">
+                <span class="active" aria-current="page">@L("Login", "Đăng nhập")</span>
+                <a asp-action="Register" asp-route-lang="@lang" asp-route-returnUrl="@ViewBag.ReturnUrl">@L("Register", "Đăng ký")</a>
+            </nav>
+            @if (TempData["Registered"] is true)
+            {
+                <p class="success" role="status">@L("Your account is ready. Sign in to continue.", "Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.")</p>
+            }
+            <div asp-validation-summary="All" role="alert"></div>
+            <label class="field" for="loginName">
+                <span>@L("Login name", "Tên đăng nhập")</span>
+                <input id="loginName" name="loginName" required maxlength="100" autocomplete="username" placeholder="@L("Enter your login name", "Nhập tên đăng nhập")" />
+            </label>
+            <label class="field" for="password">
+                <span>@L("Password", "Mật khẩu")</span>
+                <input id="password" name="password" type="password" required maxlength="256" autocomplete="current-password" placeholder="@L("Enter your password", "Nhập mật khẩu")" />
+            </label>
+            <button type="submit" class="btn">@L("Sign in to SaigonBite", "Đăng nhập") <span aria-hidden="true">→</span></button>
+        </form>
+        <footer class="auth-bottom">© 2026 SaigonBite · @L("Made for the way Saigon eats.", "Dành cho người yêu ẩm thực Sài Gòn.")</footer>
+    </section>
+</main>
+</body>
+</html>

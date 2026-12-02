@@ -72,10 +72,11 @@ builder.Services.AddScoped<OrderService>();
 // Payment strategies (NFR2 / Strategy pattern). A new payment method = a new class + one line here.
 builder.Services.AddSingleton<IPaymentStrategy, CodPaymentStrategy>();
 builder.Services.AddSingleton<IPaymentStrategy, MomoPaymentStrategy>();
-builder.Services.AddSingleton<IPaymentStrategy, VnPayPaymentStrategy>();
+builder.Services.AddSingleton<VnPayGateway>();
+builder.Services.AddScoped<IPaymentStrategy, VnPayPaymentStrategy>();
 builder.Services.AddSingleton<IPaymentStrategy, ApplePayPaymentStrategy>();
 builder.Services.AddSingleton<IPaymentStrategy, PayPalPaymentStrategy>();
-builder.Services.AddSingleton<PaymentStrategyFactory>();
+builder.Services.AddScoped<PaymentStrategyFactory>();
 
 builder.Services.AddScoped<IBrandRepository, CatalogRepository>();
 builder.Services.AddScoped<IMenuItemRepository, CatalogRepository>();
